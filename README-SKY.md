@@ -98,8 +98,9 @@ or endorsed by them.
 - Displays while somebody is connected (Windows, installed): Settings, Security has "Displays while
   somebody is connected" (Off, 2, 3, 4; option `sky-displays-on-connection`). When a remote session starts,
   the computer plugs in as many virtual displays (the upstream Amyuni driver, at most 4) as it lacks to
-  reach that number, for whoever connects; upstream already plugs them all out with the last session
-  (`src/sky_virtual_displays.rs`, one hook in `AuthedConnID::new` in `src/server/connection.rs`,
+  reach that number, for whoever connects, and plugs them out one by one after the last session (upstream
+  sends all its plug-outs at once and the driver drops some)
+  (`src/sky_virtual_displays.rs`, two hooks in `AuthedConnID` in `src/server/connection.rs`,
   `skyDisplaysOnConnection` in `flutter/lib/desktop/pages/desktop_setting_page.dart`).
 - Build: `.github/workflows/sky-build.yml` builds Windows x64, Android arm64 and macOS (arm64 and Intel) with
   GitHub Actions; a manual run can be limited to `win-android` or `macos`.
