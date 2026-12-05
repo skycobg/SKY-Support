@@ -7,10 +7,10 @@ on:
   workflow_dispatch:
     inputs:
       platforms:
-        description: "win-android (default); all = Windows + Android + macOS; macos"
+        description: "win-android (default); all = Windows + Android + macOS; android = only Android (Windows built locally, 5. SKY Support/build-local); macos"
         type: choice
         default: win-android
-        options: [all, win-android, macos]
+        options: [all, win-android, android, macos]
   push:
     tags:
       - "sky-*"
@@ -39,7 +39,7 @@ jobs:
     uses: ./.github/workflows/bridge.yml
 
   build-RustDeskTempTopMostWindow:
-    if: ${{ inputs.platforms != 'macos' }}
+    if: ${{ inputs.platforms != 'macos' && inputs.platforms != 'android' }}
     uses: ./.github/workflows/third-party-RustDeskTempTopMostWindow.yml
     with:
       upload-artifact: true
@@ -51,7 +51,7 @@ jobs:
   windows-x64:
     name: windows x64
     # SKY: no `needs`: the job starts at once and waits for the bridge just before the build (saves ~2 min).
-    if: ${{ inputs.platforms != 'macos' }}
+    if: ${{ inputs.platforms != 'macos' && inputs.platforms != 'android' }}
     runs-on: windows-2022
     env:
       VCPKG_TRIPLET: x64-windows-static
