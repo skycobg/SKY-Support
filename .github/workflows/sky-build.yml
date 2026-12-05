@@ -15,6 +15,11 @@ on:
     tags:
       - "sky-*"
 
+# SKY: the wait steps read this run's artifacts and jobs through the API.
+permissions:
+  contents: read
+  actions: read
+
 env:
   SCITER_RUST_VERSION: "1.75"
   RUST_VERSION: "1.75"
@@ -45,7 +50,7 @@ jobs:
 
   windows-x64:
     name: windows x64
-    needs: [build-RustDeskTempTopMostWindow, generate-bridge]
+    # SKY: no `needs`: the job starts at once and waits for the bridge just before the build (saves ~2 min).
     if: ${{ inputs.platforms != 'macos' }}
     runs-on: windows-2022
     env:
@@ -62,12 +67,6 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           submodules: recursive
-
-      - name: Restore bridge files
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: bridge-artifact
-          path: ./
 
       - name: Install LLVM and Clang
         uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0 # v2.0.9
@@ -157,6 +156,19 @@ jobs:
           path: ${{ runner.temp }}/vcpkg-bincache
           key: vcpkg-bin-${{ env.VCPKG_TRIPLET }}-${{ github.run_id }}
 
+      # SKY: waits until another job of this run has uploaded the artifact (fails if that job failed).
+      - name: Wait for the bridge
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/sky-wait-artifact.sh bridge-artifact 'generate-bridge'
+
+      - name: Restore bridge files
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: bridge-artifact
+          path: ./
+
       - name: Build rustdesk
         run: |
           python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
@@ -210,6 +222,13 @@ jobs:
           name: ${{ env.APP }}-windows-x64-runner-res
           path: ./Output-res
 
+      # SKY: waits until another job of this run has uploaded the artifact (fails if that job failed).
+      - name: Wait for RustDeskTempTopMostWindow
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/sky-wait-artifact.sh topmostwindow-artifacts-x64 'build-RustDeskTempTopMostWindow'
+
       - name: Download RustDeskTempTopMostWindow artifacts
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
@@ -222,27 +241,11 @@ jobs:
           name: ${{ env.APP }}-windows-x64-unsigned-folder
           path: rustdesk
 
-      - name: Build self-extracted executable
-        shell: bash
-        run: |
-          sed -i '/dpiAware/d' res/manifest.xml
-          pushd ./libs/portable
-          pip3 install -r requirements.txt
-          python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/rustdesk.exe
-          popd
-          mkdir -p ./Output
-          mv ./target/release/rustdesk-portable-packer.exe ./Output/${{ env.APP }}-${{ env.VERSION }}-x86_64.exe
-          sha256sum ./Output/*.exe
-
-      - name: Upload portable exe
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: ${{ env.APP }}-windows-x64
-          path: ./Output
+      # SKY: no self-extracted exe here (was 3.5 min): finish-release.sh packs it locally from the signed files.
 
   android-arm64:
     name: android arm64
-    needs: [generate-bridge]
+    # SKY: no `needs`: waits for the bridge just before it is used.
     if: ${{ inputs.platforms != 'macos' }}
     runs-on: ubuntu-24.04
     env:
@@ -364,6 +367,13 @@ jobs:
         with:
           path: ${{ runner.temp }}/vcpkg-bincache
           key: vcpkg-bin-arm64-android-${{ github.run_id }}
+
+      # SKY: waits until another job of this run has uploaded the artifact (fails if that job failed).
+      - name: Wait for the bridge
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/sky-wait-artifact.sh bridge-artifact 'generate-bridge'
 
       - name: Restore bridge files
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1

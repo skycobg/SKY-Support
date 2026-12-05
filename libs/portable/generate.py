@@ -6,6 +6,7 @@ import subprocess
 from hashlib import md5
 import brotli
 import datetime
+from concurrent.futures import ProcessPoolExecutor
 
 # 4GB maximum
 length_count = 4
@@ -22,31 +23,55 @@ def normalize(path: str) -> str:
     return path.lower()
 
 
+# SKY: every file is compressed in its own process (all cores instead of one), and with SKY_BROTLI_CACHE set
+# the result is kept there by md5 + level, so the second pack of the same files (the Store exe) is instant.
+# The output is byte for byte the same as before: same order, same brotli settings.
+def _compress(job):
+    full_path, level, cache_dir = job
+    with open(full_path, "rb") as f:
+        content = f.read()
+    md5_code = md5(content).hexdigest()
+    cached = os.path.join(cache_dir, f"{md5_code}-{level}.br") if cache_dir else None
+    if cached and os.path.isfile(cached):
+        with open(cached, "rb") as f:
+            return f.read(), md5_code.encode(encoding=encoding)
+    content_compressed = brotli.compress(content, quality=level)
+    if cached:
+        tmp = f"{cached}.{os.getpid()}.tmp"
+        with open(tmp, "wb") as f:
+            f.write(content_compressed)
+        os.replace(tmp, cached)
+    return content_compressed, md5_code.encode(encoding=encoding)
+
+
 def generate_md5_table(folder: str, level, exclude: str = None) -> dict:
     res: dict = dict()
     skip = normalize(exclude) if exclude else None
     excluded = False
+    cache_dir = os.environ.get("SKY_BROTLI_CACHE") or None
+    if cache_dir:
+        os.makedirs(cache_dir, exist_ok=True)
     # os.curdir is the literal ".", so restoring it left us inside `folder`.
     curdir = os.getcwd()
     os.chdir(folder)
-    for root, _, files in os.walk('.'):
-        # remove ./
-        for f in files:
-            md5_generator = md5()
-            full_path = os.path.join(root, f)
-            if skip and normalize(full_path) == skip:
-                print(f"Excluding {full_path}...")
-                excluded = True
-                continue
-            print(f"Processing {full_path}...")
-            f = open(full_path, "rb")
-            content = f.read()
-            content_compressed = brotli.compress(
-                content, quality=level)
-            md5_generator.update(content)
-            md5_code = md5_generator.hexdigest().encode(encoding=encoding)
-            res[full_path] = (content_compressed, md5_code)
-    os.chdir(curdir)
+    try:
+        paths = []
+        for root, _, files in os.walk('.'):
+            # remove ./
+            for f in files:
+                full_path = os.path.join(root, f)
+                if skip and normalize(full_path) == skip:
+                    print(f"Excluding {full_path}...")
+                    excluded = True
+                    continue
+                print(f"Processing {full_path}...")
+                paths.append(full_path)
+        with ProcessPoolExecutor() as pool:
+            done = pool.map(_compress, [(p, level, cache_dir) for p in paths])
+            for full_path, item in zip(paths, done):
+                res[full_path] = item
+    finally:
+        os.chdir(curdir)
     if skip and not excluded:
         raise ValueError(f"excluded file was not found in {folder}: {exclude}")
     return res
