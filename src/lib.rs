@@ -82,4 +82,7 @@ pub mod privacy_mode;
 #[cfg(windows)]
 pub mod virtual_display_manager;
 
+#[cfg(windows)]
+mod sky_virtual_displays;
+
 mod kcp_stream;

@@ -123,6 +123,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("sky-update-installing", "Version {} is available. It downloads and installs by itself within a minute, once no session is open; the app starts again."),
         ("sky-update-download", "Version {} is available: download it from zapper.sky.bg/softuer."),
         ("sky-update-unreachable", "The update server does not answer. Please try again later."),
+        ("sky-displays-on-connection", "Displays while somebody is connected (the missing ones are added as virtual displays)"),
         ("Screen Share", "Screen share"),
         ("ubuntu-21-04-required", "Wayland requires Ubuntu 21.04 or higher version."),
         ("wayland-requires-higher-linux-version", "Wayland requires higher version of linux distro. Please try X11 desktop or change your OS."),

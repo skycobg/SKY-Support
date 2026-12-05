@@ -832,5 +832,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("sky-update-download", "Има нова версия {}: свалете я от zapper.sky.bg/softuer."),
         ("sky-update-unreachable", "Сървърът за обновления не отговаря. Опитайте пак по-късно."),
         ("length>=6", "дължина>=6"),
+        ("sky-displays-on-connection", "Брой екрани, докато някой е свързан (липсващите се добавят като виртуални)"),
     ].iter().cloned().collect();
 }

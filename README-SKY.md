@@ -95,6 +95,12 @@ or endorsed by them.
   got no one-time password and "Failed" on setting a password. The service now closes a server that is
   not in the session it serves, on every tick until it is gone (`sky_close_server_in_other_session` in
   `src/platform/windows.rs`).
+- Displays while somebody is connected (Windows, installed): Settings, Security has "Displays while
+  somebody is connected" (Off, 2, 3, 4; option `sky-displays-on-connection`). When a remote session starts,
+  the computer plugs in as many virtual displays (the upstream Amyuni driver, at most 4) as it lacks to
+  reach that number, for whoever connects; upstream already plugs them all out with the last session
+  (`src/sky_virtual_displays.rs`, one hook in `AuthedConnID::new` in `src/server/connection.rs`,
+  `skyDisplaysOnConnection` in `flutter/lib/desktop/pages/desktop_setting_page.dart`).
 - Build: `.github/workflows/sky-build.yml` builds Windows x64, Android arm64 and macOS (arm64 and Intel) with
   GitHub Actions; a manual run can be limited to `win-android` or `macos`.
 

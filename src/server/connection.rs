@@ -6970,6 +6970,10 @@ mod raii {
                     .unwrap()
                     .on_connection_open(conn_id);
             }
+            #[cfg(windows)]
+            if conn_type == AuthConnType::Remote {
+                crate::sky_virtual_displays::on_remote_connection();
+            }
             Self(conn_id, conn_type)
         }
 

@@ -1468,8 +1468,39 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
         _OptionCheckBox(context, 'allow-only-conn-window-open-tip',
             'allow-only-conn-window-open',
             reverse: false, enabled: enabled),
-      if (bind.mainIsInstalled() && !isUnlockPinDisabled()) unlockPin()
+      if (bind.mainIsInstalled() && !isUnlockPinDisabled()) unlockPin(),
+      if (isWindows && bind.mainIsInstalled())
+        skyDisplaysOnConnection(context, enabled),
     ]);
+  }
+
+  Widget skyDisplaysOnConnection(BuildContext context, bool enabled) {
+    final isOptFixed = isOptionFixed(kOptionSkyDisplaysOnConnection);
+    return MergeSemantics(
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(translate('sky-displays-on-connection'),
+                style: TextStyle(
+                    color: disabledTextColor(context, enabled && !isOptFixed))),
+          ),
+          SizedBox(
+            width: 110,
+            child: ComboBox(
+                keys: const ['', '2', '3', '4'],
+                values: [translate('Off'), '2', '3', '4'],
+                enabled: enabled && !isOptFixed,
+                initialKey: bind.mainGetOptionSync(
+                    key: kOptionSkyDisplaysOnConnection),
+                onChanged: (v) async {
+                  await bind.mainSetOption(
+                      key: kOptionSkyDisplaysOnConnection, value: v);
+                  setState(() {});
+                }),
+          ),
+        ],
+      ).marginOnly(left: _kContentHSubMargin, right: _kContentHMargin, top: 5),
+    );
   }
 
   shareRdp(BuildContext context, bool enabled) {
