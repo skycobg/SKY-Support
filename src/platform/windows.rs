@@ -773,6 +773,9 @@ async fn run_service(_arguments: Vec<OsString>) -> ResultType<()> {
                             close_sent = true;
                         }
                     }
+                    if !close_sent {
+                        close_sent = sky_close_server_in_other_session(h_process, session_id).await;
+                    }
                     let mut exit_code: DWORD = 0;
                     if h_process.is_null()
                         || (GetExitCodeProcess(h_process, &mut exit_code) == TRUE
@@ -809,6 +812,36 @@ async fn run_service(_arguments: Vec<OsString>) -> ResultType<()> {
     })?;
 
     Ok(())
+}
+
+// SKY: the Close sent on a session change is lost when the server has not opened its IPC yet
+// (two changes within a second: an RDP login over another user's console). The server then
+// stays in the old session, where the IPC authorization rejects the user's window.
+async fn sky_close_server_in_other_session(h_process: HANDLE, session_id: DWORD) -> bool {
+    use winapi::um::processthreadsapi::GetProcessId;
+    if h_process.is_null() {
+        return false;
+    }
+    let mut exit_code: DWORD = 0;
+    let pid = unsafe {
+        if GetExitCodeProcess(h_process, &mut exit_code) != TRUE || exit_code != STILL_ACTIVE {
+            return false;
+        }
+        GetProcessId(h_process)
+    };
+    if pid == 0 || get_session_id_of_process(pid).map_or(true, |sid| sid == session_id) {
+        return false;
+    }
+    if ipc::get_port_forward_session_count(1000).await.unwrap_or(0) != 0 {
+        return false;
+    }
+    hbb_common::throttled_log!(
+        Duration::from_secs(60),
+        info,
+        "server is not in session {}, closing it",
+        session_id
+    );
+    send_close_async("").await.is_ok()
 }
 
 async fn launch_server(session_id: DWORD, close_first: bool) -> ResultType<HANDLE> {

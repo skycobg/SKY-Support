@@ -89,6 +89,12 @@ or endorsed by them.
   owner's own name from the server (`sky_name` of `/api/ab/personal`).
 - Permanent password: at least 6 characters (upstream: 8); a digit, an uppercase and a lowercase letter
   are still asked for (`setPasswordDialog` in `flutter/lib/desktop/pages/desktop_home_page.dart`).
+- Windows service, session changes: when the session changed twice within a second (an RDP login over
+  another user's console), the Close for the server came before the server had opened its IPC and was
+  lost; the server stayed in the old session and, since the IPC authorization of 1.5.1, the user's window
+  got no one-time password and "Failed" on setting a password. The service now closes a server that is
+  not in the session it serves, on every tick until it is gone (`sky_close_server_in_other_session` in
+  `src/platform/windows.rs`).
 - Build: `.github/workflows/sky-build.yml` builds Windows x64, Android arm64 and macOS (arm64 and Intel) with
   GitHub Actions; a manual run can be limited to `win-android` or `macos`.
 
