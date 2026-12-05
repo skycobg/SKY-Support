@@ -905,7 +905,7 @@ void setPasswordDialog({VoidCallback? notEmptyCallback}) async {
     UppercaseValidationRule(),
     LowercaseValidationRule(),
     // SpecialCharacterValidationRule(),
-    MinCharactersValidationRule(8),
+    MinCharactersValidationRule(6),
   ];
   final maxLength = bind.mainMaxEncryptLen();
   final statusTip = localPasswordSet

@@ -87,6 +87,8 @@ or endorsed by them.
 - Address book: a "+" (Add ID) next to search/refresh and right after the address book tab icon; the
   address books are a list, one under another, instead of a drop-down; "My address book" shows the
   owner's own name from the server (`sky_name` of `/api/ab/personal`).
+- Permanent password: at least 6 characters (upstream: 8); a digit, an uppercase and a lowercase letter
+  are still asked for (`setPasswordDialog` in `flutter/lib/desktop/pages/desktop_home_page.dart`).
 - Build: `.github/workflows/sky-build.yml` builds Windows x64, Android arm64 and macOS (arm64 and Intel) with
   GitHub Actions; a manual run can be limited to `win-android` or `macos`.
 
