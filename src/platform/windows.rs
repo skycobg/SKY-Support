@@ -1433,7 +1433,7 @@ pub fn get_silent_install_options(printer_override: Option<bool>) -> &'static st
             let subkey = format!(".{}", app_name.to_lowercase());
             let printer = get_reg_of_hkcr(&subkey, REG_NAME_INSTALL_PRINTER);
             printer.as_deref() == Some("1")
-                && remote_printer::is_rd_printer_installed(&app_name).unwrap_or_else(|err| {
+                && crate::sky_store::is_rd_printer_installed(&app_name).unwrap_or_else(|err| {
                     log::warn!("Failed to check printer installation status: {err}; skipping printer installation");
                     false
                 })
@@ -1745,7 +1745,8 @@ copy /Y \"{tmp_path}\\Uninstall {app_name}.lnk\" \"{start_menu}\\\"
         );
         reg_value_start_menu_shortcuts = "1".to_owned();
     }
-    let install_printer = options.contains("printer") && is_win_10_or_greater();
+    let install_printer =
+        options.contains("printer") && is_win_10_or_greater() && !crate::sky_store::IS_STORE;
     if install_printer {
         reg_value_printer = "1".to_owned();
     }
@@ -3664,7 +3665,7 @@ reg add {subkey} /f /v EstimatedSize /t REG_DWORD /d {size}
     };
 
     // No need to check the install option here, `is_rd_printer_installed` rarely fails.
-    let is_printer_installed = remote_printer::is_rd_printer_installed(&app_name).unwrap_or(false);
+    let is_printer_installed = crate::sky_store::is_rd_printer_installed(&app_name).unwrap_or(false);
     // Do nothing if the printer is not installed or failed to query if the printer is installed.
     let (uninstall_printer_cmd, install_printer_cmd) = if is_printer_installed {
         (

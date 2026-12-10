@@ -2810,16 +2810,22 @@ pub fn main_get_common(key: String) -> String {
     if key == "is-printer-installed" {
         #[cfg(target_os = "windows")]
         {
-            return match remote_printer::is_rd_printer_installed(&get_app_name()) {
+            return match crate::sky_store::is_rd_printer_installed(&get_app_name()) {
                 Ok(r) => r.to_string(),
                 Err(e) => e.to_string(),
             };
         }
         #[cfg(not(target_os = "windows"))]
         return false.to_string();
+    } else if key == "sky-virtual-displays-supported" {
+        #[cfg(target_os = "windows")]
+        return crate::virtual_display_manager::is_virtual_display_supported().to_string();
+        #[cfg(not(target_os = "windows"))]
+        return false.to_string();
     } else if key == "is-support-printer-driver" {
         #[cfg(target_os = "windows")]
-        return crate::platform::is_win_10_or_greater().to_string();
+        return (crate::platform::is_win_10_or_greater() && !crate::sky_store::IS_STORE)
+            .to_string();
         #[cfg(not(target_os = "windows"))]
         return false.to_string();
     } else if key == "transfer-job-id" {
@@ -2921,7 +2927,7 @@ pub fn main_set_common(_key: String, _value: String) {
     #[cfg(target_os = "windows")]
     if _key == "install-printer" && crate::platform::is_win_10_or_greater() {
         std::thread::spawn(move || {
-            let (success, msg) = match remote_printer::install_update_printer(&get_app_name()) {
+            let (success, msg) = match crate::sky_store::install_update_printer(&get_app_name()) {
                 Ok(_) => (true, "".to_owned()),
                 Err(e) => {
                     let err = e.to_string();

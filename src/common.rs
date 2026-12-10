@@ -2700,6 +2700,10 @@ pub fn get_hwid() -> Bytes {
 
 #[inline]
 pub fn get_builtin_option(key: &str) -> String {
+    #[cfg(all(windows, feature = "store"))]
+    if key == "hide-remote-printer-settings" {
+        return "Y".to_owned();
+    }
     config::BUILTIN_SETTINGS
         .read()
         .unwrap()

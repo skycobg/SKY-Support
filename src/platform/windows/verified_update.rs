@@ -107,7 +107,7 @@ fn verified_msi_install_commands(msi: &Path, quiet: bool) -> ResultType<String> 
     let subkey = format!(".{}", app_name.to_lowercase());
     let printer_installed = get_reg_of_hkcr(&subkey, REG_NAME_INSTALL_PRINTER).as_deref()
         != Some("0")
-        && remote_printer::is_rd_printer_installed(&app_name).unwrap_or_else(|err| {
+        && crate::sky_store::is_rd_printer_installed(&app_name).unwrap_or_else(|err| {
             log::warn!(
                 "Failed to check printer installation status: {err}; skipping printer installation"
             );

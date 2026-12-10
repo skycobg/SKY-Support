@@ -161,7 +161,7 @@ pub fn new() -> ServerPtr {
             server.add_service(Box::new(input_service::new_window_focus()));
         }
     }
-    #[cfg(all(target_os = "windows", feature = "flutter"))]
+    #[cfg(all(target_os = "windows", feature = "flutter", not(feature = "store")))]
     {
         match printer_service::init(&crate::get_app_name()) {
             Ok(()) => {

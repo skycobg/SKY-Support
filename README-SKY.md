@@ -102,6 +102,13 @@ or endorsed by them.
   sends all its plug-outs at once and the driver drops some)
   (`src/sky_virtual_displays.rs`, two hooks in `AuthedConnID` in `src/server/connection.rs`,
   `skyDisplaysOnConnection` in `flutter/lib/desktop/pages/desktop_setting_page.dart`).
+- Microsoft Store build (Windows): `--features store` leaves out the remote printer and the virtual
+  displays, so the binary has no code that installs a driver (the Store refuses products with drivers
+  that are not Microsoft's, policy 10.2.4.2). The calls into `remote_printer` go through
+  `src/sky_store.rs`; `virtual_display_manager` has empty `rustdesk_idd`/`amyuni_idd` modules for it;
+  the printer and display settings are hidden; the Store build updates itself only from `windows_store`
+  in the version info. The Store package also drops `dylib_virtual_display.dll`, the printer driver
+  and `usbmmidd_v2`. Only `librustdesk.dll` differs from the build for the site.
 - Build: `.github/workflows/sky-build.yml` builds Windows x64, Android arm64 and macOS (arm64 and Intel) with
   GitHub Actions; a manual run can be limited to `win-android` or `macos`.
 

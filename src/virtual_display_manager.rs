@@ -24,6 +24,9 @@ pub fn get_cur_device_string() -> &'static str {
 }
 
 pub fn is_virtual_display_supported() -> bool {
+    if crate::sky_store::IS_STORE {
+        return false;
+    }
     #[cfg(target_os = "windows")]
     {
         is_windows_version_or_greater(10, 0, 19041, 0, 0)
@@ -45,6 +48,9 @@ pub fn plug_in_headless() -> ResultType<()> {
 pub fn get_platform_additions() -> serde_json::Map<String, serde_json::Value> {
     let mut map = serde_json::Map::new();
     if !crate::platform::windows::is_self_service_running() {
+        return map;
+    }
+    if crate::sky_store::IS_STORE {
         return map;
     }
     map.insert("idd_impl".into(), serde_json::json!(IDD_IMPL));
@@ -129,6 +135,7 @@ pub fn reset_all() -> ResultType<()> {
     }
 }
 
+#[cfg(not(feature = "store"))]
 pub mod rustdesk_idd {
     use super::windows;
     use hbb_common::{allow_err, bail, lazy_static, log, ResultType};
@@ -382,6 +389,7 @@ pub mod rustdesk_idd {
     }
 }
 
+#[cfg(not(feature = "store"))]
 pub mod amyuni_idd {
     use super::windows;
     use crate::platform::{reg_display_settings, win_device};
@@ -738,6 +746,7 @@ pub mod amyuni_idd {
     }
 }
 
+#[cfg(not(feature = "store"))]
 mod windows {
     use std::ptr::null_mut;
     use winapi::{
@@ -922,5 +931,89 @@ mod windows {
         }
 
         display_drivers
+    }
+}
+
+// SKY: the Store build (src/sky_store.rs) has no virtual display driver and no code to install one.
+#[cfg(feature = "store")]
+pub mod rustdesk_idd {
+    use hbb_common::{bail, ResultType};
+
+    pub fn install_update_driver() -> ResultType<()> {
+        bail!("No virtual displays in the Microsoft Store version.")
+    }
+
+    pub fn plug_in_headless() -> ResultType<()> {
+        bail!("No virtual displays in the Microsoft Store version.")
+    }
+
+    pub fn plug_out_headless() -> bool {
+        false
+    }
+
+    pub fn get_virtual_displays() -> Vec<u32> {
+        Vec::new()
+    }
+
+    pub fn plug_in_index_modes(
+        _idx: u32,
+        _modes: Vec<virtual_display::MonitorMode>,
+    ) -> ResultType<()> {
+        bail!("No virtual displays in the Microsoft Store version.")
+    }
+
+    pub fn reset_all() -> ResultType<()> {
+        Ok(())
+    }
+
+    pub fn plug_in_peer_request(
+        _modes: Vec<Vec<virtual_display::MonitorMode>>,
+    ) -> ResultType<Vec<u32>> {
+        bail!("No virtual displays in the Microsoft Store version.")
+    }
+
+    pub fn plug_out_peer_request(_indices: &[u32]) -> ResultType<()> {
+        Ok(())
+    }
+
+    pub fn is_virtual_display(_name: &str) -> bool {
+        false
+    }
+
+    pub fn change_resolution_if_is_virtual_display(_name: &str, _w: u32, _h: u32) -> Option<bool> {
+        None
+    }
+}
+
+#[cfg(feature = "store")]
+pub mod amyuni_idd {
+    use hbb_common::{bail, ResultType};
+
+    pub fn uninstall_driver() -> ResultType<()> {
+        Ok(())
+    }
+
+    pub fn reset_all() -> ResultType<()> {
+        Ok(())
+    }
+
+    pub fn plug_in_headless() -> ResultType<()> {
+        bail!("No virtual displays in the Microsoft Store version.")
+    }
+
+    pub fn plug_in_monitor() -> ResultType<()> {
+        bail!("No virtual displays in the Microsoft Store version.")
+    }
+
+    pub fn plug_out_monitor(_index: i32, _force_all: bool, _force_one: bool) -> ResultType<()> {
+        Ok(())
+    }
+
+    pub fn get_monitor_count() -> usize {
+        0
+    }
+
+    pub fn is_my_display(_name: &str) -> bool {
+        false
     }
 }

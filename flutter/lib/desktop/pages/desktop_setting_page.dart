@@ -1469,7 +1469,10 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
             'allow-only-conn-window-open',
             reverse: false, enabled: enabled),
       if (bind.mainIsInstalled() && !isUnlockPinDisabled()) unlockPin(),
-      if (isWindows && bind.mainIsInstalled())
+      if (isWindows &&
+          bind.mainIsInstalled() &&
+          bind.mainGetCommonSync(key: 'sky-virtual-displays-supported') ==
+              'true')
         skyDisplaysOnConnection(context, enabled),
     ]);
   }

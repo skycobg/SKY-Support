@@ -32,6 +32,9 @@ pub struct Info {
     pub version: String,
     #[serde(default)]
     pub windows: Option<Asset>,
+    // SKY: the Microsoft Store build updates itself only to the Store exe (no drivers).
+    #[serde(default)]
+    pub windows_store: Option<Asset>,
 }
 
 pub struct Pending {
@@ -95,6 +98,11 @@ pub fn check() -> ResultType<Option<Pending>> {
         );
         return Ok(None);
     }
+    #[cfg(feature = "store")]
+    let Some(asset) = info.windows_store else {
+        bail!("sky update: version info has no windows_store asset");
+    };
+    #[cfg(not(feature = "store"))]
     let Some(asset) = info.windows else {
         bail!("sky update: version info has no windows asset");
     };

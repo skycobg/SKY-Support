@@ -85,4 +85,7 @@ pub mod virtual_display_manager;
 #[cfg(windows)]
 mod sky_virtual_displays;
 
+#[cfg(windows)]
+pub mod sky_store;
+
 mod kcp_stream;
