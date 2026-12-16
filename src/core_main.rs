@@ -96,6 +96,8 @@ pub fn core_main() -> Option<CoreMainAction> {
         i += 1;
     }
     let _sky_help_file = crate::sky_help::take_arg(&mut args);
+    #[cfg(windows)]
+    crate::sky_help::take_link(&mut args);
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     if args.is_empty() {
         #[cfg(target_os = "linux")]

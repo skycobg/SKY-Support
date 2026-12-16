@@ -16,6 +16,23 @@ pub fn take_arg(args: &mut Vec<String>) -> Option<String> {
     (i < args.len()).then(|| args.remove(i))
 }
 
+/// Takes a `sky-support://sky-help?d=...` link (a browser: the "SKY Support" button of cloud.zapper.sky.bg) out
+/// of the command line, so that the start runs as a plain start, as with `--sky-help`. Flutter reads the link
+/// from the process command line (`SkyHelp.handleLink`); an open SKY Support gets it from the runner
+/// (`DispatchToUniLinksDesktop` in main.cpp), as any other link.
+#[cfg(any(windows, test))]
+pub fn take_link(args: &mut Vec<String>) -> bool {
+    let prefix = format!("{}sky-help", crate::get_uri_prefix());
+    let is_link = args.len() == 1
+        && args[0]
+            .strip_prefix(&prefix)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with(['?', '/']));
+    if is_link {
+        args.clear();
+    }
+    is_link
+}
+
 /// The rows about this computer that go with a help request, as JSON: `{"rows": [{"k", "v"}], "hostname"}`.
 pub fn computer_info() -> String {
     let si = crate::common::get_sysinfo();
@@ -167,6 +184,28 @@ mod tests {
         let mut c = vec!["--noinstall".to_string()];
         assert_eq!(take_arg(&mut c), None);
         assert_eq!(c.len(), 1);
+    }
+
+    #[test]
+    fn take_link_only_takes_a_help_link() {
+        let mut a = vec!["sky-support://sky-help?d=eyJwcm9kdWN0IjoiemFwcGVyIn0".to_string()];
+        assert!(take_link(&mut a));
+        assert!(a.is_empty());
+        let mut b = vec!["sky-support://sky-help/?d=e30".to_string()];
+        assert!(take_link(&mut b));
+        for other in [
+            "sky-support://connection/new/123456789",
+            "sky-support://sky-helper",
+            "sky-support://",
+            "--connect",
+        ] {
+            let mut c = vec![other.to_string()];
+            assert!(!take_link(&mut c));
+            assert_eq!(c, vec![other.to_string()]);
+        }
+        let mut d = vec!["--connect".to_string(), "sky-support://sky-help".to_string()];
+        assert!(!take_link(&mut d));
+        assert_eq!(d.len(), 2);
     }
 
     #[test]

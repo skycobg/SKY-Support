@@ -78,7 +78,12 @@ or endorsed by them.
   that he is in). Started as `--sky-help <file>` by the SKY Zapper app (the file must be a
   `sky-help-*.json` straight in the user's temp folder; it is read once and deleted), or by the link
   `sky-support://sky-help?f=<path in hex>` (a second start while SKY Support is open: `send_to_running`) or
-  `?d=<base64url JSON>` (Android, from the SKY Zapper app). Technicians see the requests at the top of the
+  `?d=<base64url JSON>` (Android, from the SKY Zapper app; Windows and macOS, from a browser: the "SKY
+  Support" button of the SKY Zapper cloud opens the link, the installed SKY Support starts, or the open one
+  gets it from the runner as any other link; on Windows `take_link` lets that start run as a plain one).
+  The data in `d=` is taken only if it is at most 64 KB and a JSON object with a `product`; otherwise the
+  window opens without it (`skyHelpLinkData`). Only the installed SKY Support registers the
+  `sky-support://` scheme on Windows, the portable copy (`--noinstall`) does not. Technicians see the requests at the top of the
   connection page (desktop and mobile): the main window comes to the front with a sound when a new one
   arrives, "Accept" connects. The phones shown to the customer come from the server.
 - `--connect <id>` to an open SKY Support: the main window's title is the display name ("SKY Support"),

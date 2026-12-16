@@ -71,6 +71,25 @@ List<Map<String, String>> _rows(dynamic v) {
 
 final _kFileName = RegExp(r'^sky-help-[A-Za-z0-9_-]{1,64}\.json$');
 
+/// The data in a link's `d=`: base64url of the UTF-8 JSON, as in the file (at most 64 KB, an object with a
+/// `product`). Anything else gives no data: a link can come from any web page, and the window still opens.
+Map<String, dynamic> skyHelpLinkData(String d) {
+  if (d.length > 65536 * 4 ~/ 3 + 4) {
+    debugPrint('sky help: the data is too big (${d.length})');
+    return {};
+  }
+  try {
+    final m = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(d))));
+    if (m is Map<String, dynamic> && m['product'] is String && m['product'] != '') {
+      return m;
+    }
+    debugPrint('sky help: the data is not a request');
+  } catch (e) {
+    debugPrint('sky help: bad data: $e');
+  }
+  return {};
+}
+
 class SkyHelp {
   static bool _open = false;
 
@@ -82,7 +101,8 @@ class SkyHelp {
   }
 
   /// A `sky-support://sky-help?...` link: `f=<path in hex>` from a second start on this computer (see
-  /// src/sky_help.rs), `d=<base64url JSON>` on Android. True if it was one (handled here).
+  /// src/sky_help.rs), `d=<base64url JSON>` from the SKY Zapper app on Android and from a browser
+  /// (cloud.zapper.sky.bg) on Windows and macOS. True if it was one (handled here).
   static bool handleLink({List<String>? cmdArgs, Uri? uri, String? uriString}) {
     Uri? u = uri;
     if (u == null && uriString != null) u = Uri.tryParse(uriString);
@@ -102,13 +122,8 @@ class SkyHelp {
       } catch (e) {
         debugPrint('sky help: bad link: $e');
       }
-    } else if (d != null && d.isNotEmpty && !isDesktop) {
-      try {
-        final m = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(d))));
-        if (m is Map<String, dynamic>) product = m;
-      } catch (e) {
-        debugPrint('sky help: bad data: $e');
-      }
+    } else if (d != null && d.isNotEmpty) {
+      product = skyHelpLinkData(d);
     }
     Future.delayed(Duration.zero, () => _show(product));
     return true;
