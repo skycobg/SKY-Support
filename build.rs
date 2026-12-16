@@ -7,7 +7,12 @@ fn build_windows() {
         build.cpp(true).std("c++17").define("RUSTDESK_SCITER", None);
         println!("cargo:rerun-if-changed=flutter/windows/runner/service_control.h");
     }
-    build.file(file).file(file2).compile("windows");
+    build.file(file);
+    // SKY: the Store build has no driver test certificate to remove (src/sky_store.rs).
+    if std::env::var_os("CARGO_FEATURE_STORE").is_none() {
+        build.file(file2);
+    }
+    build.compile("windows");
     println!("cargo:rustc-link-lib=WtsApi32");
     println!("cargo:rerun-if-changed={}", file);
     println!("cargo:rerun-if-changed={}", file2);

@@ -1787,6 +1787,9 @@ copy /Y \"{tmp_path}\\{app_name} Tray.lnk\" \"%PROGRAMDATA%\\Microsoft\\Windows\
 ")
     };
 
+    #[cfg(feature = "store")]
+    let install_remote_printer = String::new();
+    #[cfg(not(feature = "store"))]
     let install_remote_printer = if install_printer {
         // No need to use `|| true` here.
         // The script will not exit even if `--install-remote-printer` panics.
@@ -1926,6 +1929,7 @@ fn get_uninstall(kill_self: bool, uninstall_printer: bool) -> ResultType<String>
 
     let mut uninstall_cert_cmd = "".to_string();
     let mut uninstall_printer_cmd = "".to_string();
+    #[cfg(not(feature = "store"))]
     if let Ok(exe) = std::env::current_exe() {
         if let Some(exe_path) = exe.to_str() {
             uninstall_cert_cmd = format!("\"{}\" --uninstall-cert", exe_path);
@@ -3210,11 +3214,13 @@ pub fn user_accessible_folder() -> ResultType<PathBuf> {
     Ok(dir)
 }
 
+#[cfg(not(feature = "store"))]
 #[inline]
 pub fn uninstall_cert() -> ResultType<()> {
     cert::uninstall_cert()
 }
 
+#[cfg(not(feature = "store"))]
 mod cert {
     use hbb_common::ResultType;
 
@@ -3667,6 +3673,12 @@ reg add {subkey} /f /v EstimatedSize /t REG_DWORD /d {size}
     // No need to check the install option here, `is_rd_printer_installed` rarely fails.
     let is_printer_installed = crate::sky_store::is_rd_printer_installed(&app_name).unwrap_or(false);
     // Do nothing if the printer is not installed or failed to query if the printer is installed.
+    #[cfg(feature = "store")]
+    let (uninstall_printer_cmd, install_printer_cmd) = {
+        let _ = is_printer_installed;
+        (String::new(), String::new())
+    };
+    #[cfg(not(feature = "store"))]
     let (uninstall_printer_cmd, install_printer_cmd) = if is_printer_installed {
         (
             format!("\"{}\" --uninstall-remote-printer", &src_exe),
@@ -4339,6 +4351,12 @@ impl Drop for WallPaperRemover {
     }
 }
 
+#[cfg(feature = "store")]
+fn get_uninstall_amyuni_idd() -> String {
+    String::new()
+}
+
+#[cfg(not(feature = "store"))]
 fn get_uninstall_amyuni_idd() -> String {
     match std::env::current_exe() {
         Ok(path) => format!("\"{}\" --uninstall-amyuni-idd", path.to_str().unwrap_or("")),

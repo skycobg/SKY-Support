@@ -320,17 +320,7 @@ pub fn core_main() -> Option<CoreMainAction> {
                     .show()
                     .ok();
                 return None;
-            } else if args[0] == "--uninstall-cert" {
-                #[cfg(windows)]
-                hbb_common::allow_err!(crate::platform::windows::uninstall_cert());
-                return None;
-            } else if args[0] == "--install-idd" {
-                #[cfg(windows)]
-                if crate::virtual_display_manager::is_virtual_display_supported() {
-                    hbb_common::allow_err!(
-                        crate::virtual_display_manager::rustdesk_idd::install_update_driver()
-                    );
-                }
+            } else if handle_driver_cli(&args[0]) {
                 return None;
             } else if args[0] == "--portable-service" {
                 crate::platform::elevate_or_run_as_system(
@@ -338,34 +328,6 @@ pub fn core_main() -> Option<CoreMainAction> {
                     _is_elevate,
                     _is_run_as_system,
                 );
-                return None;
-            } else if args[0] == "--uninstall-amyuni-idd" {
-                #[cfg(windows)]
-                hbb_common::allow_err!(
-                    crate::virtual_display_manager::amyuni_idd::uninstall_driver()
-                );
-                return None;
-            } else if args[0] == "--install-remote-printer" {
-                #[cfg(windows)]
-                if crate::platform::is_win_10_or_greater() {
-                    match crate::sky_store::install_update_printer(&crate::get_app_name()) {
-                        Ok(_) => {
-                            log::info!("Remote printer installed/updated successfully");
-                        }
-                        Err(e) => {
-                            log::error!("Failed to install/update the remote printer: {}", e);
-                        }
-                    }
-                } else {
-                    log::error!("Win10 or greater required!");
-                }
-                return None;
-            } else if args[0] == "--uninstall-remote-printer" {
-                #[cfg(windows)]
-                if crate::platform::is_win_10_or_greater() {
-                    crate::sky_store::uninstall_printer(&crate::get_app_name());
-                    log::info!("Remote printer uninstalled");
-                }
                 return None;
             }
         }
@@ -925,4 +887,14 @@ fn parse_silent_install_args(args: &[String]) -> (Option<bool>, bool) {
 fn is_quick_support_exe(exe: &str) -> bool {
     let exe = exe.to_lowercase();
     exe.contains("-qs-") || exe.contains("-qs.exe") || exe.contains("_qs.exe")
+}
+
+#[cfg(windows)]
+fn handle_driver_cli(arg: &str) -> bool {
+    crate::sky_store::handle_driver_cli(arg)
+}
+
+#[cfg(not(windows))]
+fn handle_driver_cli(_arg: &str) -> bool {
+    false
 }

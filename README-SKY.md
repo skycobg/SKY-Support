@@ -113,7 +113,11 @@ or endorsed by them.
   `src/sky_store.rs`; `virtual_display_manager` has empty `rustdesk_idd`/`amyuni_idd` modules for it;
   the printer and display settings are hidden; the Store build updates itself only from `windows_store`
   in the version info. The Store package also drops `dylib_virtual_display.dll`, the printer driver
-  and `usbmmidd_v2`. Only `librustdesk.dll` differs from the build for the site.
+  and `usbmmidd_v2`. Only `librustdesk.dll` differs from the build for the site. Since 1.5.1-5 the Store
+  build has not even the command line switches for drivers (`--install-idd`, `--uninstall-amyuni-idd`,
+  `--install-remote-printer`, `--uninstall-remote-printer`, `--uninstall-cert`, in
+  `sky_store::handle_driver_cli`), its install, update and uninstall scripts do not call them, and it
+  does not build `windows_delete_test_cert.cc` (the Store refused 1.5.1-3 as well, with no driver code left).
 - Build: `.github/workflows/sky-build.yml` builds Windows x64, Android arm64 and macOS (arm64 and Intel) with
   GitHub Actions; a manual run can be limited to `win-android` or `macos`.
 
