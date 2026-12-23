@@ -49,6 +49,8 @@ or endorsed by them.
 - The window is not locked for the person connected remotely: `allow-remote-config-modification` is on by
   default (`apply_defaults()`); upstream darkens the main window and the settings and takes no clicks. Settings,
   Security turns it off. Options that are on by default are stored as `N` when turned off (`kOptionsOnByDefault`).
+- iPhone: our name, icon, bundle id `bg.sky.support`, team and link scheme `sky-support` (`flutter/ios`). iOS lets the app
+  control other devices only; an iPhone itself cannot be controlled.
 - About: links to this source code and to sky.bg instead of rustdesk.com (desktop and mobile settings); the
   install page links to our licence.
 - Windows app list: the shown name `SKY Support` and the publisher `SKY COMPANY EOOD` (`src/platform/windows.rs`,
