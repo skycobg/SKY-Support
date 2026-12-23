@@ -46,6 +46,9 @@ or endorsed by them.
   (`src/server/connection.rs`); before, every record was posted three times.
 - A note at the end of each session is asked for by default (`allow-ask-for-note`, `apply_defaults()` in
   `src/sky_update.rs`); our API server keeps it with the connection log.
+- The window is not locked for the person connected remotely: `allow-remote-config-modification` is on by
+  default (`apply_defaults()`); upstream darkens the main window and the settings and takes no clicks. Settings,
+  Security turns it off. Options that are on by default are stored as `N` when turned off (`kOptionsOnByDefault`).
 - About: links to this source code and to sky.bg instead of rustdesk.com (desktop and mobile settings); the
   install page links to our licence.
 - Windows app list: the shown name `SKY Support` and the publisher `SKY COMPANY EOOD` (`src/platform/windows.rs`,

@@ -49,12 +49,18 @@ pub fn is_enabled() -> bool {
 }
 
 /// Our defaults: a technician is asked for a note at the end of each session (kept with the connection
-/// log on our server), and the build updates itself without asking. Both stay on unless the user turns them off.
+/// log on our server), the build updates itself without asking, and the window is not locked for the person
+/// connected remotely (upstream darkens it and takes no clicks). They stay on unless the user turns them off;
+/// the Flutter side writes "N" for that (`kOptionsOnByDefault`): an empty value would mean this default again.
 pub fn apply_defaults() {
     config::DEFAULT_LOCAL_SETTINGS
         .write()
         .unwrap()
         .insert("allow-ask-for-note".to_owned(), "Y".to_owned());
+    config::DEFAULT_SETTINGS.write().unwrap().insert(
+        "allow-remote-config-modification".to_owned(),
+        "Y".to_owned(),
+    );
     if !is_enabled() {
         return;
     }
@@ -177,4 +183,21 @@ pub fn verify_file(path: &PathBuf, sha256: &str) -> ResultType<()> {
         );
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod defaults_tests {
+    use super::*;
+
+    #[test]
+    fn remote_changes_are_allowed_by_default_and_can_be_turned_off() {
+        const KEY: &str = "allow-remote-config-modification";
+        apply_defaults();
+        assert_eq!(
+            config::DEFAULT_SETTINGS.read().unwrap().get(KEY).map(String::as_str),
+            Some("Y")
+        );
+        assert!(config::option2bool(KEY, "Y"));
+        assert!(!config::option2bool(KEY, "N"));
+    }
 }

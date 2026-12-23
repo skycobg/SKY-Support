@@ -172,6 +172,14 @@ const String kOptionEnablePortForwardMux = "enable-port-forward-mux";
 const String kOptionAllowAlwaysSoftwareRender = "allow-always-software-render";
 const String kOptionEnableCheckUpdate = "enable-check-update";
 const String kOptionAllowAutoUpdate = "allow-auto-update";
+
+// SKY: "allow-" options that our build turns on by default (`apply_defaults` in src/sky_update.rs).
+// Turned off they are stored as "N"; an empty value means the default, on.
+const Set<String> kOptionsOnByDefault = {
+  "allow-ask-for-note",
+  kOptionAllowAutoUpdate,
+  kOptionAllowRemoteConfigModification,
+};
 const String kOptionAllowRemoveWallpaper = "allow-remove-wallpaper";
 const String kOptionStopService = "stop-service";
 const String kOptionDirectxCapture = "enable-directx-capture";
