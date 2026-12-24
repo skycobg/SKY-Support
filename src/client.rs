@@ -2818,6 +2818,15 @@ impl PasswordSource {
     }
 }
 
+/// SKY: peer option, the shared address book password this peer refused, as `ab_password_mark`.
+/// While the book still has that password, the one remembered on this computer is used instead.
+const OPTION_REFUSED_AB_PASSWORD: &str = "sky-refused-ab-password";
+
+/// One more hash over the salted password: enough to recognize it, useless for logging in.
+fn ab_password_mark(salted_password: &[u8]) -> String {
+    base64::encode(Sha256::digest(salted_password), base64::Variant::Original)
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct ConnToken {
     password: Vec<u8>,
@@ -2878,6 +2887,7 @@ pub struct LoginConfigHandler {
     pub peer_info: Option<PeerInfo>,
     password_source: PasswordSource, // where the sent password comes from
     shared_password: Option<String>, // Store the shared password
+    refused_ab_password: String, // SKY: mark of the shared ab password refused in this session
     pub enable_trusted_devices: bool,
     pub record_state: bool,
     pub record_permission: bool,
@@ -2894,6 +2904,52 @@ impl Deref for LoginConfigHandler {
 impl LoginConfigHandler {
     pub(crate) fn set_hash(&mut self, hash: Hash) {
         self.hash = hash;
+    }
+
+    /// SKY: whether this peer refused `salted_password` of the shared address book before and
+    /// another one is remembered on this computer.
+    fn is_ab_password_superseded(&self, salted_password: &[u8]) -> bool {
+        !self.config.password.is_empty()
+            && self.config.options.get(OPTION_REFUSED_AB_PASSWORD)
+                == Some(&ab_password_mark(salted_password))
+    }
+
+    /// SKY: call when the peer refused the sent password, before it is cleared.
+    /// Returns true if the remembered password that superseded the address book's one is itself
+    /// refused: its mark must be dropped then, so that the address book is tried again.
+    fn on_password_refused(&mut self) -> bool {
+        if self
+            .password_source
+            .is_shared_ab(&self.password, &self.hash)
+        {
+            self.refused_ab_password = ab_password_mark(&self.password);
+            return false;
+        }
+        if self.password.is_empty() || self.password != self.config.password {
+            return false;
+        }
+        match self.config.options.get(OPTION_REFUSED_AB_PASSWORD) {
+            Some(mark) if !mark.is_empty() => {
+                self.refused_ab_password = mark.clone();
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// SKY: call when the peer accepted the login, with the config about to be saved.
+    fn update_refused_ab_password(&self, config: &mut PeerConfig) {
+        if !self.remember {
+            config.options.remove(OPTION_REFUSED_AB_PASSWORD);
+        } else if !self.refused_ab_password.is_empty()
+            && !self.password.is_empty()
+            && self.refused_ab_password != ab_password_mark(&self.password)
+        {
+            config.options.insert(
+                OPTION_REFUSED_AB_PASSWORD.to_owned(),
+                self.refused_ab_password.clone(),
+            );
+        }
     }
 
     /// Initialize the login config handler.
@@ -3000,6 +3056,7 @@ impl LoginConfigHandler {
         self.adapter_luid = adapter_luid;
         self.selected_windows_session_id = None;
         self.shared_password = shared_password;
+        self.refused_ab_password = Default::default();
         self.record_state = false;
         self.record_permission = true;
 
@@ -3691,6 +3748,7 @@ impl LoginConfigHandler {
                 log::debug!("remove password of {}", self.id);
             }
         }
+        self.update_refused_ab_password(&mut config);
         if let Some((_, b, c)) = self.other_server.as_ref() {
             if b != PUBLIC_SERVER {
                 config
@@ -4510,7 +4568,13 @@ pub fn handle_login_error(
         interface.msgbox("input-password", "Password Required", "", "");
         true
     } else if err == LOGIN_MSG_PASSWORD_WRONG {
-        lc.write().unwrap().password = Default::default();
+        {
+            let mut lc = lc.write().unwrap();
+            if lc.on_password_refused() {
+                lc.set_option(OPTION_REFUSED_AB_PASSWORD.to_owned(), "".to_owned());
+            }
+            lc.password = Default::default();
+        }
         interface.msgbox("re-input-password", err, "Do you want to enter again?", "");
         true
     } else if err == LOGIN_MSG_2FA_WRONG || err == REQUIRE_2FA {
@@ -4703,8 +4767,11 @@ pub async fn handle_hash(
             hasher.update(shared_password.clone());
             hasher.update(&hash.salt);
             let res = hasher.finalize();
-            password = res[..].into();
-            lc.write().unwrap().password_source = PasswordSource::SharedAb(shared_password);
+            // SKY: not the one this peer refused, when the right one is remembered here
+            if !lc.read().unwrap().is_ab_password_superseded(&res[..]) {
+                password = res[..].into();
+                lc.write().unwrap().password_source = PasswordSource::SharedAb(shared_password);
+            }
         }
     }
     // peer config password
@@ -5907,5 +5974,147 @@ mod kx_tests {
         let (seen, decrypted) = handshake(KX_VERSION_LATEST, Some(0)).await;
         assert_eq!(seen.picked, 1);
         assert!(!seen.decrypted && !decrypted);
+    }
+}
+
+#[cfg(test)]
+mod sky_ab_password_tests {
+    use super::*;
+    use hbb_common::tcp::FramedStream;
+
+    #[derive(Clone)]
+    struct Ui(Arc<RwLock<LoginConfigHandler>>);
+
+    #[async_trait]
+    impl Interface for Ui {
+        fn send(&self, _data: Data) {}
+        fn msgbox(&self, _msgtype: &str, _title: &str, _text: &str, _link: &str) {}
+        fn handle_login_error(&self, _err: &str) -> bool {
+            false
+        }
+        fn handle_peer_info(&self, _pi: PeerInfo) {}
+        fn set_multiple_windows_session(&self, _sessions: Vec<WindowsSession>) {}
+        async fn handle_hash(
+            &self,
+            _pass: &str,
+            _hash: Hash,
+            _trust: &mut crate::trusted_devices::client::Session,
+            _peer: &mut Stream,
+        ) -> bool {
+            false
+        }
+        async fn handle_login_from_ui(
+            &self,
+            _os_username: String,
+            _os_password: String,
+            _password: String,
+            _remember: bool,
+            _trust: &mut crate::trusted_devices::client::Session,
+            _peer: &mut Stream,
+        ) {
+        }
+        async fn handle_test_delay(&self, _t: TestDelay, _peer: &mut Stream) {}
+        fn get_lch(&self) -> Arc<RwLock<LoginConfigHandler>> {
+            self.0.clone()
+        }
+    }
+
+    fn salted(password: &str) -> Vec<u8> {
+        let mut hasher = Sha256::new();
+        hasher.update(password);
+        hasher.update("salt");
+        hasher.finalize()[..].to_vec()
+    }
+
+    /// One session opened from the shared address book, on a real socket. The peer accepts only
+    /// `right`; when it refuses, the user types `typed` and ticks "Remember password". Nothing is
+    /// written to disk: `config` is what the computer remembers. Returns whether the user was asked.
+    async fn connect(config: &mut PeerConfig, book: &str, right: &str, typed: &str) -> bool {
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = l.local_addr().unwrap();
+        let client = tokio::net::TcpStream::connect(addr).await.unwrap();
+        let (_server, _) = l.accept().await.unwrap();
+        let mut peer = Stream::Tcp(FramedStream::from(client, addr));
+        let mut trust = Default::default();
+
+        let mut handler = LoginConfigHandler::default();
+        handler.remember = !config.password.is_empty();
+        handler.config = config.clone();
+        handler.shared_password = Some(book.to_owned());
+        let lc = Arc::new(RwLock::new(handler));
+        let hash = Hash {
+            salt: "salt".to_owned(),
+            challenge: "challenge".to_owned(),
+            ..Default::default()
+        };
+        assert!(handle_hash(lc.clone(), "", hash, &Ui(lc.clone()), &mut trust, &mut peer).await);
+
+        let asked = lc.read().unwrap().password != salted(right);
+        if asked {
+            {
+                let mut lc = lc.write().unwrap();
+                if lc.on_password_refused() {
+                    config.options.remove(OPTION_REFUSED_AB_PASSWORD);
+                }
+                lc.password.clear();
+            }
+            handle_login_from_ui(
+                lc.clone(),
+                "".to_owned(),
+                "".to_owned(),
+                typed.to_owned(),
+                true,
+                &mut trust,
+                &mut peer,
+            )
+            .await
+            .unwrap();
+            assert_eq!(lc.read().unwrap().password, salted(typed));
+            config.password = salted(typed);
+        }
+        lc.read().unwrap().update_refused_ab_password(config);
+        asked
+    }
+
+    #[tokio::test]
+    async fn remembered_password_wins_over_the_refused_one_in_the_book() {
+        let mut config = PeerConfig::default();
+        assert!(connect(&mut config, "wrong", "right", "right").await);
+        assert!(!connect(&mut config, "wrong", "right", "").await);
+        assert!(!connect(&mut config, "wrong", "right", "").await);
+    }
+
+    #[tokio::test]
+    async fn a_password_corrected_in_the_book_is_used() {
+        let mut config = PeerConfig::default();
+        assert!(connect(&mut config, "wrong", "right", "right").await);
+        // The computer got a new password and the book was updated.
+        assert!(!connect(&mut config, "new", "new", "").await);
+    }
+
+    #[tokio::test]
+    async fn a_new_password_typed_while_the_book_is_wrong_is_remembered() {
+        let mut config = PeerConfig::default();
+        assert!(connect(&mut config, "wrong", "right", "right").await);
+        assert!(connect(&mut config, "wrong", "new", "new").await);
+        assert!(!connect(&mut config, "wrong", "new", "").await);
+    }
+
+    #[tokio::test]
+    async fn the_book_is_used_again_once_its_password_is_right() {
+        let mut config = PeerConfig::default();
+        assert!(connect(&mut config, "wrong", "right", "right").await);
+        // The computer was given the password that the book has.
+        assert!(connect(&mut config, "wrong", "wrong", "wrong").await);
+        assert!(!connect(&mut config, "wrong", "wrong", "").await);
+        assert!(!config.options.contains_key(OPTION_REFUSED_AB_PASSWORD));
+    }
+
+    #[tokio::test]
+    async fn forgetting_the_password_brings_the_book_back() {
+        let mut config = PeerConfig::default();
+        assert!(connect(&mut config, "wrong", "right", "right").await);
+        config.password.clear();
+        assert!(!connect(&mut config, "wrong", "wrong", "").await);
     }
 }

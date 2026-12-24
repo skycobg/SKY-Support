@@ -131,6 +131,10 @@ or endorsed by them.
   `--install-remote-printer`, `--uninstall-remote-printer`, `--uninstall-cert`, in
   `sky_store::handle_driver_cli`), its install, update and uninstall scripts do not call them, and it
   does not build `windows_delete_test_cert.cc` (the Store refused 1.5.1-3 as well, with no driver code left).
+- Wrong password in a shared address book: upstream sends the book's password on every connection, so a
+  password typed after a refusal with "Remember password" was saved but never used. The refused one is now
+  marked in the peer's options and the remembered one is used until the book's password changes
+  (`OPTION_REFUSED_AB_PASSWORD` in `src/client.rs`).
 - Build: `.github/workflows/sky-build.yml` builds Windows x64, Android arm64 and macOS (arm64 and Intel) with
   GitHub Actions; a manual run can be limited to `win-android` or `macos`.
 
