@@ -41,7 +41,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("length %min% to %max%", "dužina od %min% do %max%"),
         ("starts with a letter", "počinje slovom"),
         ("allowed characters", "dozvoljeni znakovi"),
-        ("id_change_tip", "Dozvoljeni su samo a-z, A-Z, 0-9, - (dash) i _ (donja crta) znakovi. Prvi znak mora biti slovo a-z, A-Z. Dužina je od 6 do 16."),
+        ("id_change_tip", "Dozvoljeni su samo a-z, A-Z, 0-9, - (dash) i _ (donja crta) znakovi. Prvi znak mora biti slovo a-z, A-Z. Dužina je od 6 do 30."),
         ("Website", "Web sajt"),
         ("About", "O programu"),
         ("Slogan_tip", "Napravljeno sa ljubavlju u ovom haotičnom svetu!"),

@@ -195,10 +195,16 @@ class _PeerCardState extends State<_PeerCard>
                       Row(children: [
                         getOnline(isPortrait ? 4 : 8, peer.online),
                         Expanded(
-                            child: Text(
-                          peer.alias.isEmpty ? formatID(peer.id) : peer.alias,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleSmall,
+                            child: Tooltip(
+                          message: peer.alias.isEmpty
+                              ? formatID(peer.id)
+                              : peer.alias,
+                          waitDuration: const Duration(seconds: 1),
+                          child: Text(
+                            peer.alias.isEmpty ? formatID(peer.id) : peer.alias,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
                         )),
                       ]).marginOnly(top: isPortrait ? 0 : 2),
                       Row(
@@ -377,10 +383,16 @@ class _PeerCardState extends State<_PeerCard>
                           child: Row(children: [
                         getOnline(8, peer.online),
                         Expanded(
-                            child: Text(
-                          peer.alias.isEmpty ? formatID(peer.id) : peer.alias,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleSmall,
+                            child: Tooltip(
+                          message: peer.alias.isEmpty
+                              ? formatID(peer.id)
+                              : peer.alias,
+                          waitDuration: const Duration(seconds: 1),
+                          child: Text(
+                            peer.alias.isEmpty ? formatID(peer.id) : peer.alias,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
                         )),
                       ]).paddingSymmetric(vertical: 8)),
                       checkBoxOrActionMoreLandscape(peer, isTile: false),

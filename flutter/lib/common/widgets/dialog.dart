@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_hbb/common/widgets/sky_id_field.dart';
 import 'package:flutter_hbb/common/shared_state.dart';
 import 'package:flutter_hbb/common/widgets/setting_widgets.dart';
 import 'package:flutter_hbb/consts.dart';
@@ -78,7 +79,7 @@ void changeIdDialog() {
 
   final rules = [
     // SKY: any first character, as in hbb_common's is_valid_custom_id (only digits or only letters too).
-    LengthRangeValidationRule(6, 16),
+    LengthRangeValidationRule(kSkyMinIdLength, kSkyMaxIdLength),
     RegexValidationRule('allowed characters', RegExp(r'^[\w-]*$'))
   ];
 
@@ -134,10 +135,10 @@ void changeIdDialog() {
             decoration: InputDecoration(
                 labelText: translate('Your new ID'),
                 errorText: msg.isEmpty ? null : translate(msg),
-                suffixText: '${rxId.value.length}/16',
+                suffixText: '${rxId.value.length}/$kSkyMaxIdLength',
                 suffixStyle: const TextStyle(fontSize: 12, color: Colors.grey)),
             inputFormatters: [
-              LengthLimitingTextInputFormatter(16),
+              LengthLimitingTextInputFormatter(kSkyMaxIdLength),
               // FilteringTextInputFormatter(RegExp(r"[a-zA-z][a-zA-z0-9\_]*"), allow: true)
             ],
             controller: controller,

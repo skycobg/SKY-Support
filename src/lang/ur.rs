@@ -41,7 +41,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("length %min% to %max%", "لمبائی %min% سے %max%"),
         ("starts with a letter", "حرف سے شروع ہوتا ہے"),
         ("allowed characters", "اجازت یافتہ حروف"),
-        ("id_change_tip", "صرف a-z، A-Z، 0-9، - (ڈیش) اور _ (انڈر اسکور) حروف کی اجازت ہے۔ پہلا حرف a-z یا A-Z ہونا چاہیے۔ لمبائی 6 سے 16 کے درمیان ہو۔"),
+        ("id_change_tip", "صرف a-z، A-Z، 0-9، - (ڈیش) اور _ (انڈر اسکور) حروف کی اجازت ہے۔ پہلا حرف a-z یا A-Z ہونا چاہیے۔ لمبائی 6 سے 30 کے درمیان ہو۔"),
         ("Website", "ویب سائٹ"),
         ("About", "کے بارے میں"),
         ("Slogan_tip", "سلوگن_ٹپ"),

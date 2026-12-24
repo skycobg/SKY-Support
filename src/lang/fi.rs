@@ -41,7 +41,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("length %min% to %max%", "pituus %min%–%max%"),
         ("starts with a letter", "alkaa kirjaimella"),
         ("allowed characters", "sallitut merkit"),
-        ("id_change_tip", "Sallitut merkit: a–z, A–Z, 0–9, - ja _. Ensimmäisen merkin on oltava kirjain. Pituus 6–16 merkkiä."),
+        ("id_change_tip", "Sallitut merkit: a–z, A–Z, 0–9, - ja _. Ensimmäisen merkin on oltava kirjain. Pituus 6–30 merkkiä."),
         ("Website", "Verkkosivusto"),
         ("About", "Tietoa"),
         ("Slogan_tip", "Tehty sydämellä tässä kaoottisessa maailmassa!"),

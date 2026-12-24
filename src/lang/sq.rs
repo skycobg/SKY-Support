@@ -41,7 +41,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("length %min% to %max%", "gjatësia %min% deri %max%"),
         ("starts with a letter", "fillon me një shkronjë"),
         ("allowed characters", "karakteret e lejuara"),
-        ("id_change_tip", "Lejohen Vetëm karkteret a-z,A-Z,0-9, - (dash) dhe _(nënvizimet).Shkronja e parë duhet të jetë a-z, A-Z. Gjatesia midis 6 dhe 16."),
+        ("id_change_tip", "Lejohen Vetëm karkteret a-z,A-Z,0-9, - (dash) dhe _(nënvizimet).Shkronja e parë duhet të jetë a-z, A-Z. Gjatesia midis 6 dhe 30."),
         ("Website", "Faqe ëebi"),
         ("About", "Rreth"),
         ("Slogan_tip", "Bërë me zemër në këtë botë kaotike!"),

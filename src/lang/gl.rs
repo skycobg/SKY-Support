@@ -41,7 +41,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("length %min% to %max%", "lonxitude de %min% a %max%"),
         ("starts with a letter", "comeza cunha letra"),
         ("allowed characters", "caracteres permitidos"),
-        ("id_change_tip", "Só se permiten caracteres a-z, A-Z, 0-9, - (guión) e _ (guión baixo). A primeira letra debe ser a-z, A-Z. Lonxitude entre 6 e 16."),
+        ("id_change_tip", "Só se permiten caracteres a-z, A-Z, 0-9, - (guión) e _ (guión baixo). A primeira letra debe ser a-z, A-Z. Lonxitude entre 6 e 30."),
         ("Website", "Sitio web"),
         ("About", "Sobre"),
         ("Slogan_tip", "Feito con agarimo neste mundo caótico!"),

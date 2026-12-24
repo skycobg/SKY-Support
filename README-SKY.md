@@ -60,10 +60,11 @@ or endorsed by them.
 - macOS: the bundle is `SKY-Support.app` (the Rust side expects `/Applications/<APP_NAME>.app`), bundle id
   `bg.sky.support`, shown name `SKY Support`, URL scheme `sky-support`, our icon (`flutter/macos/...`, `build.py`).
   Built unsigned (ad-hoc signed, not notarized) until SKY has an Apple Developer ID.
-- IDs: a custom ID ("Change ID", `--set-id`) is 6 to 16 of a-z, A-Z, 0-9, `-` and `_` in any order, so only
-  digits or only letters too; upstream asks for a letter first (`is_valid_custom_id` in `libs/hbb_common/src/lib.rs`,
+- IDs: a custom ID ("Change ID", `--set-id`) is 6 to 30 of a-z, A-Z, 0-9, `-` and `_` in any order, so only
+  digits or only letters too; upstream asks for a letter first and at most 16 (`is_valid_custom_id` in `libs/hbb_common/src/lib.rs`,
   the rules of `changeIdDialog` in `flutter/lib/common/widgets/dialog.dart`, the `id_change_tip` text). Our server
-  checks the same: <https://github.com/skycobg/rustdesk-server>.
+  checks the same: <https://github.com/skycobg/rustdesk-server>. The home page shows the whole ID, with a smaller
+  font and then on more lines (`flutter/lib/common/widgets/sky_id_field.dart`).
 - Peer menu as in Radmin (`flutter/lib/common/widgets/peer_card.dart`): a right click on a computer opens
   its menu where the pointer is (upstream only has the "more" button); it starts with "Full Control" and
   "View only", the mode of that connection. A double click starts in the default mode (Settings, View

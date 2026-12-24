@@ -41,7 +41,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("length %min% to %max%", "uzunluq %min% ilə %max% arasında"),
         ("starts with a letter", "hərflə başlayır"),
         ("allowed characters", "icazə verilən simvollar"),
-        ("id_change_tip", "Yalnız a-z, A-Z, 0-9, - (defis) və _ (alt xətt) simvollarına icazə verilir. İlk hərf a-z, A-Z olmalıdır. Uzunluq 6 ilə 16 arasında."),
+        ("id_change_tip", "Yalnız a-z, A-Z, 0-9, - (defis) və _ (alt xətt) simvollarına icazə verilir. İlk hərf a-z, A-Z olmalıdır. Uzunluq 6 ilə 30 arasında."),
         ("Website", "Veb sayt"),
         ("About", "Haqqında"),
         ("Slogan_tip", "Bu qarışıq dünyada ürəklə hazırlanıb!"),

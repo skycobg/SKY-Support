@@ -519,10 +519,12 @@ class ServerInfo extends StatelessWidget {
               )
             ]),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text(
+              // SKY: a long ID goes on more lines.
+              Expanded(
+                  child: Text(
                 model.serverId.value.text,
                 style: textStyleValue,
-              ),
+              )),
               IconButton(
                   visualDensity: VisualDensity.compact,
                   icon: Icon(Icons.copy_outlined),
