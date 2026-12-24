@@ -69,6 +69,8 @@ or endorsed by them.
   the rules of `changeIdDialog` in `flutter/lib/common/widgets/dialog.dart`, the `id_change_tip` text). Our server
   checks the same: <https://github.com/skycobg/rustdesk-server>. The home page shows the whole ID, with a smaller
   font and then on more lines (`flutter/lib/common/widgets/sky_id_field.dart`).
+- The computer cards and tiles fill the row to the window's edge (`flutter/lib/common/widgets/sky_card_width.dart`;
+  upstream: 220 px each). Changing an ID or a name starts with the current one instead of an empty field.
 - Peer menu as in Radmin (`flutter/lib/common/widgets/peer_card.dart`): a right click on a computer opens
   its menu where the pointer is (upstream only has the "more" button); it starts with "Full Control" and
   "View only", the mode of that connection. A double click starts in the default mode (Settings, View
