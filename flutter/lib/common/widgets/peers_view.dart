@@ -4,6 +4,8 @@ import 'dart:collection';
 import 'package:dynamic_layouts/dynamic_layouts.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_hbb/common/sky_ab_order.dart';
+import 'package:flutter_hbb/common/widgets/sky_ab_drag.dart';
 import 'package:flutter_hbb/common/widgets/sky_card_width.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/models/ab_model.dart';
@@ -50,6 +52,25 @@ class PeersModelName {
   static const String lan = 'discovered peer';
   static const String addressBook = 'address book peer';
   static const String group = 'group peer';
+}
+
+void sortPeers(List<Peer> peers, String sortedBy) {
+  switch (sortedBy) {
+    case PeerSortType.remoteId:
+      peers.sort((p1, p2) => p1.getId().compareTo(p2.getId()));
+      break;
+    case PeerSortType.remoteHost:
+      peers.sort((p1, p2) =>
+          p1.hostname.toLowerCase().compareTo(p2.hostname.toLowerCase()));
+      break;
+    case PeerSortType.username:
+      peers.sort((p1, p2) =>
+          p1.username.toLowerCase().compareTo(p2.username.toLowerCase()));
+      break;
+    case PeerSortType.status:
+      peers.sort((p1, p2) => p1.online ? -1 : 1);
+      break;
+  }
 }
 
 /// for peer search text, global obs value
@@ -226,12 +247,40 @@ class _PeersViewState extends State<_PeersView>
     _lastChangeTime = DateTime.now();
   }
 
+  // SKY: with the mouse; the card's menu moves it too (peer_card.dart).
+  Widget _skyDraggable(Peer peer, List<Peer> shown, bool isPortrait) {
+    final card = widget.peerCardBuilder(peer);
+    final ab = gFFI.abModel;
+    if (widget.peerTabIndex != PeerTabIndex.ab ||
+        !(isDesktop || isWebDesktop) ||
+        !ab.current.skyCanOrder) {
+      return card;
+    }
+    int at(String id) => shown.indexWhere((e) => e.id == id);
+    return Obx(() => SkyAbDrag(
+          id: peer.id,
+          label: peer.alias.isEmpty ? peer.id : peer.alias,
+          axis: isPortrait || peerCardUiType.value == PeerUiType.list
+              ? Axis.vertical
+              : Axis.horizontal,
+          isBefore: (dragged) => at(dragged) > at(peer.id),
+          onDropped: (dragged) => ab.skyMove(dragged, peer.id),
+          child: card,
+        ));
+  }
+
   String _cardId(String id) => widget.peers.name + id;
   String _peerId(String cardId) => cardId.replaceAll(widget.peers.name, '');
 
   Widget _buildPeersView(Peers peers) {
     final updateEvent = peers.event;
     final body = ObxValue<RxList>((filters) {
+      // SKY: the user's own order of the address book; null = sorted as usual
+      final ab = gFFI.abModel;
+      final skyOrder =
+          widget.peerTabIndex == PeerTabIndex.ab && ab.skyIsManualOrder
+              ? ab.current.skyOrder.toList()
+              : null;
       return FutureBuilder<List<Peer>>(
         builder: (context, snapshot) {
           if (snapshot.hasData) {
@@ -244,7 +293,7 @@ class _PeersViewState extends State<_PeersView>
               final visibilityChild = VisibilityDetector(
                 key: ValueKey(_cardId(peer.id)),
                 onVisibilityChanged: onVisibilityChanged,
-                child: widget.peerCardBuilder(peer),
+                child: _skyDraggable(peer, peers, isPortrait),
               );
               // `Provider.of<PeerTabModel>(context)` will causes infinete loop.
               // Because `gFFI.peerTabModel.setCurrentTabCachedPeers(peers)` will trigger `notifyListeners()`.
@@ -311,7 +360,8 @@ class _PeersViewState extends State<_PeersView>
             );
           }
         },
-        future: matchPeers(filters[0].value, filters[1].value, peers.peers),
+        future: matchPeers(filters[0].value, filters[1].value, peers.peers,
+            skyOrder: skyOrder),
       );
     }, obslist);
 
@@ -367,7 +417,8 @@ class _PeersViewState extends State<_PeersView>
   }
 
   Future<List<Peer>>? matchPeers(
-      String searchText, String sortedBy, List<Peer> peers) async {
+      String searchText, String sortedBy, List<Peer> peers,
+      {List<String>? skyOrder}) async {
     if (widget.peerFilter != null) {
       peers = peers.where((peer) => widget.peerFilter!(peer)).toList();
     }
@@ -381,23 +432,11 @@ class _PeersViewState extends State<_PeersView>
       );
     }
 
-    if (widget.peers.loadEvent != LoadEvent.recent) {
-      switch (sortedBy) {
-        case PeerSortType.remoteId:
-          peers.sort((p1, p2) => p1.getId().compareTo(p2.getId()));
-          break;
-        case PeerSortType.remoteHost:
-          peers.sort((p1, p2) =>
-              p1.hostname.toLowerCase().compareTo(p2.hostname.toLowerCase()));
-          break;
-        case PeerSortType.username:
-          peers.sort((p1, p2) =>
-              p1.username.toLowerCase().compareTo(p2.username.toLowerCase()));
-          break;
-        case PeerSortType.status:
-          peers.sort((p1, p2) => p1.online ? -1 : 1);
-          break;
-      }
+    if (skyOrder != null) {
+      final byId = {for (final p in peers) p.id: p};
+      peers = skyOrdered(byId.keys, skyOrder).map((id) => byId[id]!).toList();
+    } else if (widget.peers.loadEvent != LoadEvent.recent) {
+      sortPeers(peers, sortedBy);
     }
 
     searchText = searchText.trim();

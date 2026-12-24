@@ -966,16 +966,27 @@ class _PeerSortDropdownState extends State<PeerSortDropdown> {
         height: 36,
         enabled: false,
         child: Text(translate("Sort by"), style: style)));
-    for (var e in PeerSortType.values) {
+    // SKY: only the address book has the user's own order; its other sorts are shared with the rest.
+    final ab = gFFI.abModel;
+    final canOrder =
+        gFFI.peerTabModel.currentTab == PeerTabIndex.ab.index &&
+            ab.current.skyCanOrder;
+    const manual = 'Manual order';
+    for (var e in [if (canOrder) manual, ...PeerSortType.values]) {
       items.add(PopupMenuItem(
           height: 36,
           child: Obx(() => Center(
                 child: SizedBox(
                   height: 36,
                   child: getRadio(
-                      Text(translate(e), style: style), e, peerSort.value,
+                      Text(translate(e), style: style),
+                      e,
+                      canOrder && ab.skyIsManualOrder ? manual : peerSort.value,
                       dense: true, (String? v) async {
-                    if (v != null) {
+                    if (canOrder && v != null) {
+                      await ab.skySetManualOrder(v == manual);
+                    }
+                    if (v != null && v != manual) {
                       peerSort.value = v;
                       await bind.setLocalFlutterOption(
                         k: kOptionPeerSorting,

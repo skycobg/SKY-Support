@@ -1267,6 +1267,7 @@ class AddressBookPeerCard extends BasePeerCard {
       menuItems.add(_addToAb(peer));
     }
     menuItems.add(_existIn());
+    menuItems.addAll(_skyMoveActions());
     if (gFFI.abModel.current.canWrite()) {
       menuItems.add(MenuEntryDivider());
       menuItems.add(_removeAction(peer.id));
@@ -1316,6 +1317,31 @@ class AddressBookPeerCard extends BasePeerCard {
   @override
   Future<String> _getAlias(String id) async =>
       gFFI.abModel.find(id)?.alias ?? '';
+
+  // SKY: the user's own order, without a mouse: on a phone, from the keyboard, with a screen reader.
+  List<MenuEntryBase<String>> _skyMoveActions() {
+    final ab = gFFI.abModel;
+    if (!ab.current.skyCanOrder) return [];
+    // The neighbours on the screen: the search or a tag may hide the ones between.
+    final shown =
+        gFFI.peerTabModel.currentTabCachedPeers.map((e) => e.id).toList();
+    final i = shown.indexOf(peer.id);
+    if (i < 0 || shown.length < 2) return [];
+    MenuEntryBase<String> move(String title, String target) =>
+        MenuEntryButton<String>(
+          childBuilder: (TextStyle? style) =>
+              Text(translate(title), style: style),
+          proc: () => ab.skyMove(peer.id, target),
+          padding: super.menuPadding,
+          dismissOnClicked: true,
+        );
+    return [
+      MenuEntryDivider(),
+      if (i > 1) move('Move to top', shown.first),
+      if (i > 0) move('Move up', shown[i - 1]),
+      if (i < shown.length - 1) move('Move down', shown[i + 1]),
+    ];
+  }
 
   MenuEntryBase<String> _changeSharedAbPassword() {
     return MenuEntryButton<String>(

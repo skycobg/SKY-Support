@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common/hbbs/hbbs.dart';
 import 'package:flutter_hbb/common/widgets/peers_view.dart';
@@ -13,6 +14,7 @@ import 'package:bot_toast/bot_toast.dart';
 
 import '../utils/http_service.dart' as http;
 import '../common.dart';
+import '../common/sky_ab_order.dart';
 
 final syncAbOption = 'sync-ab-with-recent-sessions';
 bool shouldSyncAb() {
@@ -28,6 +30,9 @@ final filterAbTagOption = 'filter-ab-by-intersection';
 bool filterAbTagByIntersection() {
   return bind.mainGetLocalOption(key: filterAbTagOption) == 'Y';
 }
+
+// SKY: the user's own order of the computers (sky_ab_order.dart)
+const skyManualOrderOption = 'sky-ab-manual-order';
 
 const _personalAddressBookName = "My address book";
 const _legacyAddressBookName = "Legacy address book";
@@ -65,6 +70,8 @@ class AbModel {
   final Map<String, VoidCallback> _peerIdUpdateListeners = {};
 
   final sortTags = shouldSortTags().obs;
+  // SKY: 'Y' the user's own order, 'N' one of the usual sorts, '' not chosen on this device
+  final skyManualOrder = bind.getLocalFlutterOption(k: skyManualOrderOption).obs;
   final filterByIntersection = filterAbTagByIntersection().obs;
 
   var _syncAllFromRecent = true;
@@ -372,6 +379,44 @@ class AbModel {
     return list;
   }
 
+// #endregion
+
+// #region SKY: the user's own order of the computers
+  /// The order made on another device is used here too, unless the user picked another sort.
+  bool get skyIsManualOrder {
+    // Both are read every time, so that Obx follows both.
+    final chosen = skyManualOrder.value;
+    final arranged = current.skyOrder.isNotEmpty;
+    return current.skyCanOrder && (chosen == 'Y' || (chosen != 'N' && arranged));
+  }
+
+  Future<void> skySetManualOrder(bool v) async {
+    skyManualOrder.value = v ? 'Y' : 'N';
+    await bind.setLocalFlutterOption(
+        k: skyManualOrderOption, v: skyManualOrder.value);
+  }
+
+  /// All the computers of the current address book as they are ordered now, also the ones that the
+  /// search or a tag hides.
+  List<String> get skyCurrentIds {
+    if (skyIsManualOrder) {
+      return skyOrdered(currentAbPeers.map((e) => e.id), current.skyOrder);
+    }
+    final peers = currentAbPeers.toList();
+    sortPeers(peers, peerSort.value);
+    return peers.map((e) => e.id).toList();
+  }
+
+  /// Puts [id] in the place of [target].
+  Future<void> skyMove(String id, String target) async {
+    final ids = skyCurrentIds;
+    final moved = skyMoved(ids, id, target);
+    if (identical(ids, moved)) return;
+    final ab = current;
+    final saving = ab.saveSkyOrder(moved);
+    await skySetManualOrder(true);
+    await saving;
+  }
 // #endregion
 
 // #region peer
@@ -885,6 +930,11 @@ abstract class BaseAb {
       false; // Tracks whether a pull operation is currently in progress to prevent concurrent pulls. Unlike abLoading, this is not tied to UI updates.
   bool initialized = false;
 
+  // SKY: the user's own order of the computers, their IDs; empty = not arranged
+  final skyOrder = <String>[].obs;
+  bool get skyCanOrder => false;
+  Future<void> saveSkyOrder(List<String> ids) async {}
+
   String name();
 
   bool isPersonal() {
@@ -1370,6 +1420,52 @@ class Ab extends BaseAb {
 
   Ab(this.profile, this.personal);
 
+  // SKY: the server keeps each user's own order, also of a shared address book
+  var _skyOrderSaving = 0;
+
+  @override
+  bool get skyCanOrder => true;
+
+  Future<String> _skyOrderApi() async =>
+      "${await bind.mainGetApiServer()}/api/ab/sky/order/${profile.guid}";
+
+  Future<void> _fetchSkyOrder() async {
+    if (_skyOrderSaving > 0) return;
+    try {
+      final resp = await http.get(Uri.parse(await _skyOrderApi()),
+          headers: getHttpHeaders());
+      final ids = _jsonDecodeRespMap(
+          decode_http_response(resp), resp.statusCode)['ids'];
+      // Moved while the answer was on its way: the newer order stays.
+      if (resp.statusCode != 200 || ids is! List || _skyOrderSaving > 0) return;
+      skyOrder.value = ids.map((e) => e.toString()).toList();
+    } catch (err) {
+      debugPrint('fetch order err: $err');
+    }
+  }
+
+  @override
+  Future<void> saveSkyOrder(List<String> ids) async {
+    final previous = skyOrder.toList();
+    skyOrder.value = ids;
+    _skyOrderSaving++;
+    var errMsg = '';
+    try {
+      var headers = getHttpHeaders();
+      headers['Content-Type'] = "application/json";
+      final resp = await http.put(Uri.parse(await _skyOrderApi()),
+          headers: headers, body: jsonEncode({"ids": ids}));
+      errMsg = _jsonDecodeActionResp(resp);
+    } catch (err) {
+      errMsg = err.toString();
+    }
+    _skyOrderSaving--;
+    if (errMsg.isNotEmpty) {
+      BotToast.showText(contentColor: Colors.red, text: errMsg);
+      if (listEquals(skyOrder, ids)) skyOrder.value = previous;
+    }
+  }
+
   @override
   String name() {
     if (personal) {
@@ -1421,6 +1517,7 @@ class Ab extends BaseAb {
     if (!await _fetchPeers(tmpPeers, quiet: quiet)) {
       ret = false;
     }
+    await _fetchSkyOrder();
     peers.value = tmpPeers;
     List<AbTag> tmpTags = [];
     if (!await _fetchTags(tmpTags, quiet: quiet)) {
