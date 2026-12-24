@@ -31,7 +31,7 @@ bool filterAbTagByIntersection() {
   return bind.mainGetLocalOption(key: filterAbTagOption) == 'Y';
 }
 
-// SKY: the user's own order of the computers (sky_ab_order.dart)
+// SKY: the computers as arranged by hand (sky_ab_order.dart)
 const skyManualOrderOption = 'sky-ab-manual-order';
 
 const _personalAddressBookName = "My address book";
@@ -70,7 +70,7 @@ class AbModel {
   final Map<String, VoidCallback> _peerIdUpdateListeners = {};
 
   final sortTags = shouldSortTags().obs;
-  // SKY: 'Y' the user's own order, 'N' one of the usual sorts, '' not chosen on this device
+  // SKY: 'Y' as arranged by hand, 'N' one of the usual sorts, '' not chosen on this device
   final skyManualOrder = bind.getLocalFlutterOption(k: skyManualOrderOption).obs;
   final filterByIntersection = filterAbTagByIntersection().obs;
 
@@ -381,8 +381,8 @@ class AbModel {
 
 // #endregion
 
-// #region SKY: the user's own order of the computers
-  /// The order made on another device is used here too, unless the user picked another sort.
+// #region SKY: the computers as arranged by hand
+  /// An arranged address book is shown so to everybody, unless they picked another sort on this device.
   bool get skyIsManualOrder {
     // Both are read every time, so that Obx follows both.
     final chosen = skyManualOrder.value;
@@ -930,9 +930,10 @@ abstract class BaseAb {
       false; // Tracks whether a pull operation is currently in progress to prevent concurrent pulls. Unlike abLoading, this is not tied to UI updates.
   bool initialized = false;
 
-  // SKY: the user's own order of the computers, their IDs; empty = not arranged
+  // SKY: the IDs of the computers as arranged by hand; empty = not arranged
   final skyOrder = <String>[].obs;
-  bool get skyCanOrder => false;
+  bool get skyCanOrder => false; // it can have such an order
+  bool get skyCanMove => skyCanOrder && canWrite();
   Future<void> saveSkyOrder(List<String> ids) async {}
 
   String name();
@@ -1420,7 +1421,7 @@ class Ab extends BaseAb {
 
   Ab(this.profile, this.personal);
 
-  // SKY: the server keeps each user's own order, also of a shared address book
+  // SKY: the server keeps one order of the book for everybody
   var _skyOrderSaving = 0;
 
   @override

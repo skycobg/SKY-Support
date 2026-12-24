@@ -1,6 +1,6 @@
-// SKY: the user's own order of the computers in an address book.
+// SKY: the computers of an address book in the order somebody has arranged them, the same for all.
 
-/// [ids] in the user's [order]; the ones that are not in it yet come last, by ID.
+/// [ids] in the arranged [order]; the ones that are not in it yet come last, by ID.
 List<String> skyOrdered(Iterable<String> ids, List<String> order) {
   final rest = ids.toSet();
   final known = [

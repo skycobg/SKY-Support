@@ -1318,10 +1318,10 @@ class AddressBookPeerCard extends BasePeerCard {
   Future<String> _getAlias(String id) async =>
       gFFI.abModel.find(id)?.alias ?? '';
 
-  // SKY: the user's own order, without a mouse: on a phone, from the keyboard, with a screen reader.
+  // SKY: arranging the address book without a mouse: on a phone, from the keyboard, with a screen reader.
   List<MenuEntryBase<String>> _skyMoveActions() {
     final ab = gFFI.abModel;
-    if (!ab.current.skyCanOrder) return [];
+    if (!ab.current.skyCanMove) return [];
     // The neighbours on the screen: the search or a tag may hide the ones between.
     final shown =
         gFFI.peerTabModel.currentTabCachedPeers.map((e) => e.id).toList();

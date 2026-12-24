@@ -140,7 +140,7 @@ or endorsed by them.
   cursor is hidden for lack of a mouse (`get_cursor` in `src/platform/windows.rs`).
 - Address books: the user can arrange the computers, by dragging them with the mouse or with "Move to top/up/down"
   in the computer's menu (phones, keyboard, screen readers); "Manual order" in "Sort by". The order is the
-  user's own, also in a shared address book, and is kept by our API server for all their devices
+  same for everybody who sees the book, is changed by those who may change the book, and is kept by our API server
   (`flutter/lib/common/sky_ab_order.dart`, `common/widgets/sky_ab_drag.dart`, `ab_model.dart`).
 - Build: `.github/workflows/sky-build.yml` builds Windows x64, Android arm64 and macOS (arm64 and Intel) with
   GitHub Actions; a manual run can be limited to `win-android` or `macos`.

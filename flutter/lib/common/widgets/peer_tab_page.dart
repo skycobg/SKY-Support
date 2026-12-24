@@ -966,7 +966,7 @@ class _PeerSortDropdownState extends State<PeerSortDropdown> {
         height: 36,
         enabled: false,
         child: Text(translate("Sort by"), style: style)));
-    // SKY: only the address book has the user's own order; its other sorts are shared with the rest.
+    // SKY: only the address book can be arranged by hand; its other sorts are shared with the rest.
     final ab = gFFI.abModel;
     final canOrder =
         gFFI.peerTabModel.currentTab == PeerTabIndex.ab.index &&

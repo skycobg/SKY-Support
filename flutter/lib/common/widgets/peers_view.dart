@@ -253,7 +253,7 @@ class _PeersViewState extends State<_PeersView>
     final ab = gFFI.abModel;
     if (widget.peerTabIndex != PeerTabIndex.ab ||
         !(isDesktop || isWebDesktop) ||
-        !ab.current.skyCanOrder) {
+        !ab.current.skyCanMove) {
       return card;
     }
     int at(String id) => shown.indexWhere((e) => e.id == id);
@@ -275,7 +275,7 @@ class _PeersViewState extends State<_PeersView>
   Widget _buildPeersView(Peers peers) {
     final updateEvent = peers.event;
     final body = ObxValue<RxList>((filters) {
-      // SKY: the user's own order of the address book; null = sorted as usual
+      // SKY: the address book as arranged by hand; null = sorted as usual
       final ab = gFFI.abModel;
       final skyOrder =
           widget.peerTabIndex == PeerTabIndex.ab && ab.skyIsManualOrder
