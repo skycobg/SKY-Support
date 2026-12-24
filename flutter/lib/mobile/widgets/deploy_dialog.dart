@@ -27,10 +27,12 @@ void showDeployPromptDialog() {
   });
 }
 
-void showDeployDialog() {
+void showDeployDialog() async {
   gFFI.dialogManager.dismissByTag(_deployDialogTag);
   final tokenController = TextEditingController();
-  final idController = TextEditingController();
+  // SKY: starts with the current ID (upstream: empty); unchanged is sent as before, as "keep it".
+  final currentId = await bind.mainGetMyId();
+  final idController = TextEditingController(text: currentId);
   var errorText = "";
   var isInProgress = false;
   gFFI.dialogManager.show((setState, close, context) {
@@ -48,9 +50,10 @@ void showDeployDialog() {
         isInProgress = true;
       });
       String res;
+      final id = idController.text.trim();
       try {
         res = await bind.mainDeployDevice(
-            token: token, id: idController.text.trim());
+            token: token, id: id == currentId ? '' : id);
       } catch (e) {
         setState(() {
           errorText = translate(e.toString());

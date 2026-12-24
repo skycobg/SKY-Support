@@ -823,7 +823,9 @@ abstract class BasePeerCard extends StatelessWidget {
         style: style,
       ),
       proc: () async {
-        String oldName = await _getAlias(id);
+        // SKY: a computer without a name starts with its ID, the name shown on the card (upstream: empty).
+        final alias = await _getAlias(id);
+        final oldName = alias.isEmpty ? id : alias;
         renameDialog(
             oldName: oldName,
             onSubmit: (String newName) async {

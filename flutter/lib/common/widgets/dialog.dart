@@ -70,11 +70,13 @@ class RegexValidationRule extends ValidationRule {
   }
 }
 
-void changeIdDialog() {
+void changeIdDialog() async {
+  // SKY: the field starts with the current ID, to be edited (upstream: empty).
+  final currentId = await bind.mainGetMyId();
   var newId = "";
   var msg = "";
   var isInProgress = false;
-  TextEditingController controller = TextEditingController();
+  TextEditingController controller = TextEditingController(text: currentId);
   final RxString rxId = controller.text.trim().obs;
 
   final rules = [
@@ -87,6 +89,10 @@ void changeIdDialog() {
     submit() async {
       debugPrint("onSubmit");
       newId = controller.text.trim();
+      if (newId == currentId) {
+        close();
+        return;
+      }
 
       final Iterable violations = rules.where((r) => !r.validate(newId));
       if (violations.isNotEmpty) {
