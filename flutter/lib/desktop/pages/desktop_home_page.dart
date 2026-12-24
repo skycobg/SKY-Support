@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
 
+import 'package:flutter_hbb/common/sky_update.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -417,6 +418,12 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   }
 
   Widget buildHelpCards(String updateUrl) {
+    // SKY: macOS: a newer version is on our site.
+    if (isMacOS && SkyUpdate.latest.isNotEmpty && !isCardClosed) {
+      return buildInstallCard("Status", SkyUpdate.message, "Download",
+          () => launchUrl(Uri.parse(SkyUpdate.url)),
+          closeButton: true);
+    }
     if (!bind.isCustomClient() &&
         updateUrl.isNotEmpty &&
         !isCardClosed &&

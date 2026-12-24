@@ -60,6 +60,10 @@ or endorsed by them.
 - macOS: the bundle is `SKY-Support.app` (the Rust side expects `/Applications/<APP_NAME>.app`), bundle id
   `bg.sky.support`, shown name `SKY Support`, URL scheme `sky-support`, our icon (`flutter/macos/...`, `build.py`).
   Built unsigned (ad-hoc signed, not notarized) until SKY has an Apple Developer ID.
+- Android and macOS (Apple Silicon) look at the same `version.json` when the app starts, then once a day, and from
+  "Check for updates" (`flutter/lib/common/sky_update.dart`). A newer version shows a notice with a button: Android
+  downloads the apk, checks its sha256 and opens the system installer (`SkyFileProvider`, `sky_install_apk`); macOS
+  opens the dmg's address. The `macos` entry is added when the dmg is uploaded.
 - IDs: a custom ID ("Change ID", `--set-id`) is 6 to 30 of a-z, A-Z, 0-9, `-` and `_` in any order, so only
   digits or only letters too; upstream asks for a letter first and at most 16 (`is_valid_custom_id` in `libs/hbb_common/src/lib.rs`,
   the rules of `changeIdDialog` in `flutter/lib/common/widgets/dialog.dart`, the `id_change_tip` text). Our server

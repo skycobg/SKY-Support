@@ -1848,26 +1848,38 @@ pub fn main_get_software_update_url() {
     crate::common::check_software_update();
 }
 
-// SKY: "Check for updates" in About: the version on our server; when it is newer, the service is asked to install
-// it now (Windows).
+// SKY: "Check for updates" in About and the notice on Android and macOS: the version on our server; when it is newer,
+// the service is asked to install it now (Windows).
 pub fn main_sky_check_update() -> String {
-    #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    return match crate::sky_update::latest_version() {
-        Ok(latest) => {
-            let newer = hbb_common::get_version_number(&latest)
-                > hbb_common::get_version_number(crate::VERSION);
+    #[cfg(not(target_os = "ios"))]
+    return match crate::sky_update::latest() {
+        Ok((latest, newer, url)) => {
             #[cfg(target_os = "windows")]
             {
                 if newer {
                     crate::sky_update::ask_service_to_check();
                 }
             }
-            serde_json::json!({ "latest": latest, "current": crate::VERSION, "newer": newer }).to_string()
+            serde_json::json!({ "latest": latest, "current": crate::VERSION, "newer": newer, "url": url }).to_string()
         }
         Err(e) => serde_json::json!({ "error": e.to_string(), "current": crate::VERSION }).to_string(),
     };
-    #[cfg(any(target_os = "android", target_os = "ios"))]
+    #[cfg(target_os = "ios")]
     return serde_json::json!({ "error": "unsupported", "current": crate::VERSION }).to_string();
+}
+
+// SKY: Android: downloads the newer apk into the app's cache `dir` and gives its path, for the system installer.
+pub fn main_sky_download_update(dir: String) -> String {
+    #[cfg(target_os = "android")]
+    return match crate::sky_update::download_apk(&dir) {
+        Ok(path) => serde_json::json!({ "path": path.to_string_lossy() }).to_string(),
+        Err(e) => serde_json::json!({ "error": e.to_string() }).to_string(),
+    };
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = dir;
+        serde_json::json!({ "error": "unsupported" }).to_string()
+    }
 }
 
 pub fn main_get_home_dir() -> String {

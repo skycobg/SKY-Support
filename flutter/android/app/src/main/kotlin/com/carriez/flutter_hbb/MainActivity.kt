@@ -32,6 +32,7 @@ import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import android.util.DisplayMetrics
 import androidx.annotation.RequiresApi
+import androidx.core.content.FileProvider
 import org.json.JSONArray
 import org.json.JSONObject
 import com.hjq.permissions.XXPermissions
@@ -290,6 +291,23 @@ class MainActivity : FlutterActivity() {
             if (documentPicker.handle(call, result)) return@setMethodCallHandler
             // make sure result will be invoked, otherwise flutter will await forever
             when (call.method) {
+                // SKY: the update downloaded from our server, in the system installer
+                "sky_install_apk" -> {
+                    try {
+                        val uri = FileProvider.getUriForFile(
+                            this, "$packageName.sky_update", File(call.arguments as String)
+                        )
+                        startActivity(
+                            Intent(Intent.ACTION_VIEW)
+                                .setDataAndType(uri, "application/vnd.android.package-archive")
+                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        )
+                        result.success(true)
+                    } catch (e: Exception) {
+                        Log.e(logTag, "sky_install_apk: $e")
+                        result.success(false)
+                    }
+                }
                 "init_service" -> {
                     Intent(activity, MainService::class.java).also {
                         bindService(it, serviceConnection, Context.BIND_AUTO_CREATE)

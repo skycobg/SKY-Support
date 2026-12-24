@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter_hbb/common/sky_update.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common/widgets/setting_widgets.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
@@ -1080,6 +1081,12 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                   child: Text(_buildDate),
                 ),
                 leading: Icon(Icons.query_builder)),
+            // SKY: look for a new version on our server now.
+            if (isAndroid)
+              SettingsTile(
+                  onPressed: (context) => _skyCheckUpdate(),
+                  title: Text(translate("Check for updates")),
+                  leading: Icon(Icons.system_update)),
             if (isAndroid)
               SettingsTile(
                   onPressed: (context) => onCopyFingerprint(_fingerprint),
@@ -1109,6 +1116,25 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
       ],
     );
     return settings;
+  }
+
+  Future<void> _skyCheckUpdate() async {
+    showToast(translate('Checking for updates'));
+    final r = await SkyUpdate.check();
+    if (r['error'] != null) {
+      showToast(translate('sky-update-unreachable'));
+    } else if (r['newer'] != true) {
+      showToast(translate('sky-update-latest')
+          .replaceAll('{}', '${r['current']}'));
+    } else {
+      gFFI.dialogManager.show((setState, close, context) => CustomAlertDialog(
+            content: const SkyUpdateBanner(),
+            actions: [
+              dialogButton('Close', onPressed: close, isOutline: true)
+            ],
+            onCancel: close,
+          ));
+    }
   }
 
   Future<bool> canStartOnBoot() async {

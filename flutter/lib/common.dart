@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter_hbb/common/sky_update.dart';
 import 'package:back_button_interceptor/back_button_interceptor.dart';
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/foundation.dart';
@@ -4101,6 +4102,7 @@ void checkUpdate() {
     if (isWindows) {
       bind.mainGetSoftwareUpdateUrl();
     }
+    SkyUpdate.start(); // Android and macOS: a notice with a button
     if (!bind.isCustomClient()) {
       platformFFI.registerEventHandler(
           kCheckSoftwareUpdateFinish, kCheckSoftwareUpdateFinish,

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter_hbb/common/sky_update.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -2606,7 +2607,7 @@ class _About extends StatefulWidget {
 class _AboutState extends State<_About> {
   Future<void> _skyCheckUpdate() async {
     showToast(translate('Checking for updates'));
-    final r = jsonDecode(await bind.mainSkyCheckUpdate());
+    final r = await SkyUpdate.check();
     final String msg;
     if (r['error'] != null) {
       msg = translate('sky-update-unreachable');
