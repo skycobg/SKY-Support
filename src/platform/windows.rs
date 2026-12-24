@@ -207,10 +207,14 @@ pub fn get_cursor() -> ResultType<Option<u64>> {
         if crate::portable_service::client::get_cursor_info(&mut ci) == FALSE {
             return Err(io::Error::last_os_error().into());
         }
-        if ci.flags & CURSOR_SHOWING == 0 {
-            Ok(None)
-        } else {
+        if ci.flags & CURSOR_SHOWING != 0 {
             Ok(Some(ci.hCursor as _))
+        } else if GetSystemMetrics(SM_MOUSEPRESENT) == 0 {
+            // SKY: without a mouse Windows hides the cursor, except while a window is moved or
+            // resized. Reporting nothing would leave the controlling side with that last shape.
+            Ok(Some(LoadCursorW(std::ptr::null_mut(), IDC_ARROW) as _))
+        } else {
+            Ok(None)
         }
     }
 }
@@ -4950,6 +4954,18 @@ pub(super) fn get_pids_with_first_arg_by_wmic<S1: AsRef<str>, S2: AsRef<str>>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // Says something only on a machine without a mouse; run it there after a change here.
+    #[test]
+    fn a_machine_without_a_mouse_reports_a_cursor() {
+        let mouse = unsafe { GetSystemMetrics(SM_MOUSEPRESENT) } != 0;
+        let cursor = get_cursor().expect("cursor info should be available");
+        println!("mouse present: {mouse}, cursor: {cursor:?}");
+        if !mouse {
+            let data = get_cursor_data(cursor.expect("a cursor without a mouse")).unwrap();
+            assert!(data.width > 0 && data.height > 0 && !data.colors.is_empty());
+        }
+    }
 
     #[test]
     fn vbs_files_use_utf16le_with_bom_and_crlf() {

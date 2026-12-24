@@ -135,6 +135,9 @@ or endorsed by them.
   password typed after a refusal with "Remember password" was saved but never used. The refused one is now
   marked in the peer's options and the remembered one is used until the book's password changes
   (`OPTION_REFUSED_AB_PASSWORD` in `src/client.rs`).
+- Controlled Windows computer without a mouse: Windows hides the cursor there except while a window is
+  resized, so the controlling side kept the resize arrow for good. The normal arrow is reported while the
+  cursor is hidden for lack of a mouse (`get_cursor` in `src/platform/windows.rs`).
 - Build: `.github/workflows/sky-build.yml` builds Windows x64, Android arm64 and macOS (arm64 and Intel) with
   GitHub Actions; a manual run can be limited to `win-android` or `macos`.
 
